@@ -107,18 +107,96 @@
 참고 저장소 `seocopy70/mydb`, 기준 브랜치 `main`, 커밋 `aac7cf7ee912966bb73206bb0cff0fc785f03b27`.
 
 기존 SQLAlchemy 모델:
-- `customers`: 정수형 `id`, `name`, 단일 `phone`, `email`, `address`, 암호화 주민등록번호 필드, 상태/유입/동의, 생성·수정·소프트삭제 시각.
+- `customers`: 정수형 `id`, `name`, 단일 `phone`, `email`, `address`, 상태/유입/동의, 생성·수정·소프트삭제 시각. `rrn_encrypted` 컬럼은 기존 코드에 존재하지만 통합 대상에서 제외한다.
 - `contracts`: 정수형 `id`, `customer_id` FK, 보험명, 보험료, 생성시각. 이 테이블은 기존 mydb 계약 기록이며 GFC 계약 원본과 자동 합치지 않는다.
 - `memos`: 정수형 `id`, `customer_id` FK, 내용, 생성시각.
 - `custom_fields`, `custom_field_values`: 고객별 사용자 정의 항목.
 - `app_settings`: 현재는 key/value 설정.
-- `audit_log`: 주민등록번호 열람·변경 관련 기록. 주민등록번호 자체는 기록하지 않는다.
+- `audit_log`: 기존 코드에서는 주민등록번호 열람·변경 이벤트 기록용이다. 통합 데이터로 이관하지 않는다. 통합앱에 필요한 일반 업무 감사기록은 별도 요구를 정의한 뒤 새로 설계한다.
 
 마이그레이션 주의:
 - 기존 고객 PK는 정수형이므로 새 UUID를 부여할 때 기존 정수 ID와 새 UUID의 대응표를 보존해야 한다. 기존 참조(메모, 사용자 정의 값, legacy 계약)가 끊기면 안 된다.
 - 현재 고객 전화번호는 `customers.phone` 한 칸이므로 과거 번호 이력은 기존 데이터만으로 복원할 수 없다. 전환 시점의 번호를 최초 연락처 이력으로 가져오고, 이후 변경부터 이력을 쌓는다.
 - 현재 mydb 인증은 사용자별 계정이 아니라 공유 비밀번호 + 세션 방식이다. GFC의 UUID 계정과 동일 사용자라고 추정해 연결하지 않는다.
 - 현재 코드상 고객·메모·사용자 정의 항목·기존 계약 API는 사용자별 소유권을 강제하지 않는다. 통합 전환에서는 인증 사용자 컨텍스트와 owner 검사를 API 전반에 적용해야 한다.
-- mydb의 주민등록번호 암호화 필드 및 열람 감사는 민감정보 처리이므로 기능을 옮길지 여부와 키 관리 방식을 별도로 검토한다. 통합 과정에서 평문으로 내보내거나 로그에 남기지 않는다.
+- 주민등록번호는 통합앱에서 수집·입력·조회·수정·검색·저장하지 않는다. 기존 `customers.rrn_encrypted` 컬럼과 주민등록번호 API/UI 및 관련 암호화 키는 통합 기능으로 이관하지 않는다. 주민등록번호 암호문을 포함하는 전체 행/전체 DB 데이터 복제를 금지하고, 데이터 추출은 명시적 컬럼 allowlist 방식으로 수행한다. 기존 운영 DB의 원본 컬럼은 별도 보존·폐기 결정 전까지 변경하거나 삭제하지 않는다.
 
 이 내용은 GitHub 소스의 정적 모델/코드 확인 결과이며, 운영 DB의 실제 스키마·행 데이터가 동일한지는 개발용 복제본 감사 전까지 OPEN이다.
+
+
+## 11. 기존 코드에서 확인한 통합 대상 데이터 구조 (정적 코드 감사)
+
+### 11.1 mydb — 고객관리 영역
+
+참고 저장소: `seocopy70/mydb`, `main`, 기준 커밋 `aac7cf7ee912966bb73206bb0cff0fc785f03b27`.
+
+SQLAlchemy 모델(`backend/app/models.py`)에서 확인한 구조:
+
+| 테이블 | 기존 PK/관계 | 주요 데이터 | 통합 방향 |
+|---|---|---|---|
+| `customers` | 정수 `id` | 이름, 단일 전화번호, 이메일, 주소, 상태, 유입경로, 동의여부, 생성/수정/삭제 시각 | 새 UUID 고객으로 변환. 주민번호 컬럼은 절대 추출하지 않음 |
+| `memos` | 정수 `id`, `customer_id` FK | 고객 메모, 생성시각 | 고객 ID 대응표를 통해 연결 |
+| `contracts` | 정수 `id`, `customer_id` FK | 보험명, 보험료, 생성시각 | GFC 원본 계약과 구분. 기존 보존 데이터로 유지 |
+| `custom_fields` | 정수 `id` | 항목명, 유형, 선택지, 정렬순서, 표시여부 | 정의와 값 모두 이관 검토 |
+| `custom_field_values` | 복합 PK `customer_id, field_id` | 고객별 사용자 정의 값 | 고객 및 필드 ID 대응표로 연결 |
+| `app_settings` | 문자열 `key` | 화면 레이아웃 등 JSON 설정 | 사용자별 설정으로 재구성할 필요가 있는 값만 선별 |
+| `auth_sessions` | `token_hash` | 공유 비밀번호 방식의 세션 | GFC 계정 세션으로 이관하지 않음 |
+| `audit_log` | 정수 `id` | 기존 주민번호 열람/변경 감사 | 통합 이관 제외 |
+
+추가 코드 확인:
+- `backend/app/main.py` 시작 시 `Base.metadata.create_all(engine)` 및 `ensure_columns()`를 실행한다. 또한 `migrate_memos()`가 기존 고객의 단일 `memo`를 `memos`로 옮기고 원래 `customers.memo`를 비운다. 따라서 운영 DB에 통합 개발 코드나 임시 설정을 연결해 실행하지 않는다.
+- `CustomerOut`에는 `has_rrn` 필드가 있고, 주민번호 API와 프론트엔드 `Rrn.jsx`가 별도로 존재한다. 통합앱에서는 해당 필드/API/UI를 제공하지 않는다.
+- 기존 mydb 인증은 공유 비밀번호 기반이며 사용자별 업무 소유권을 표현하지 않는다. `auth_sessions`를 신규 사용자 계정에 연결하거나 과거 세션을 재사용하지 않는다.
+- 기존 고객 전화번호는 단일 `customers.phone` 값이다. 과거 전화번호 이력은 기존 모델만으로 복원할 수 없다.
+
+### 11.2 GFC-Manager — 계약·수수료·수입 영역
+
+참고 저장소: `seocopy70/GFC-Manager`, `feature/gfc-manager-2.0`, 기준 코드 기준 커밋은 설계 문서 상단 및 Git 이력 참조.
+
+`backend/app.py`에서 SQL로 직접 참조하는 테이블은 다음과 같다.
+
+| 테이블 | 코드에서 확인한 역할 | 주요 필드/주의 |
+|---|---|---|
+| `public.app_users` | 사용자 계정 | UUID ID, username, email, password_hash, 활성/로그인 상태 |
+| `public.app_sessions` | 사용자 로그인 세션 | user_id, token_hash, expires_at, revoked_at, user_agent, last_seen_at |
+| `public.invites` | 초대코드 | 이메일, 코드 해시, 만료/사용/시도 횟수, 생성자 |
+| `public.profiles` | 사용자별 프로필/설정 | 사용자 UUID와 연결 |
+| `public.contracts` | GFC 계약 원본 | user_id 소유권, 계약종류, 상태, 해지월, 상품군, 고객명(client), 회사, 상품명(title), 시작일, 보험료(premium), 납입기간, TP, 16회차 해약환급금, 프로모션(JSON), 메모, 소프트삭제 정보 |
+
+GFC 계약 API는 `public.contracts`를 직접 조회하며 `user_id`로 사용자별 범위를 제한한다. 계약 데이터는 정상/삭제 상태를 구분하고 복원 및 삭제된 계약의 영구 삭제 기능을 제공한다. 이 계약 원본을 통합앱의 계약 데이터 기준으로 유지한다.
+
+GFC의 계약 필드 중 `client`는 현재 코드상 고객명 문자열이다. 기존 고객 UUID와의 관계가 코드에서 보장되는 FK라고 간주하지 않는다. 통합 후 고객 연결은 별도 매핑·확인 절차를 거쳐야 한다.
+
+현재 저장소 트리에는 GFC 핵심 테이블의 완전한 CREATE TABLE 마이그레이션 파일이 확인되지 않았다. 위 목록은 API 코드가 실제로 참조하는 테이블/필드에 대한 정적 확인이며, DB의 전체 컬럼·자료형·제약조건·인덱스·트리거·뷰를 확정한 결과가 아니다. 특히 수수료·프로모션·환수 및 수입 예측 계산은 프론트엔드 `app.js`와 `index.html`의 계산 로직도 함께 보존·회귀 검증해야 한다.
+
+### 11.3 통합 데이터 매핑 초안
+
+| 통합 영역 | 원본 | 2.0 방향 |
+|---|---|---|
+| 사용자 | GFC `app_users` | 계정 원본으로 유지하고 UUID를 업무 데이터 소유자 키로 사용 |
+| 고객 | mydb `customers` | 신규 UUID `customer_id`, `owner_id` 부여. 이름 중복 허용 |
+| 연락처 | mydb `customers.phone` | 최초 번호를 현재 연락처 이력으로 생성. 향후 변경은 이력 추가 |
+| 상담 | mydb `memos` | 신규 고객 UUID 및 사용자 소유권에 연결 |
+| 사용자 정의 항목 | mydb `custom_fields`, `custom_field_values` | 사용자별 정의/값으로 분리할지 실제 사용 패턴 확인 후 결정 |
+| GFC 계약 | GFC `public.contracts` | 단일 원본으로 유지. 고객 UUID 연결은 검증 후 수행 |
+| mydb 기존 계약 | mydb `contracts` | `contracts_legacy` 보존. GFC 계약과 금액만으로 자동 병합하지 않음 |
+| 화면 설정 | mydb `app_settings`, GFC `profiles` | 사용자별 설정으로 필요한 항목만 선별 통합 |
+| 인증 세션 | mydb `auth_sessions` / GFC `app_sessions` | mydb 세션은 이관하지 않고 GFC 계정 체계 사용 |
+| 주민번호 | mydb `customers.rrn_encrypted` | **이관·복제·조회·저장 전면 제외** |
+| 주민번호 감사 | mydb `audit_log` | 통합 이관 제외 |
+
+### 11.4 백업·추출 원칙
+
+- 초기 조사 단계에서는 데이터 값이 아닌 카탈로그 메타데이터(테이블·컬럼명, 자료형, 제약조건)만 조회한다.
+- 데이터 이관 파일은 테이블별 허용 컬럼을 명시한 allowlist 추출로 만든다. `SELECT *`, 전체 행 덤프, 주민번호 컬럼이 포함된 전체 `pg_dump`를 통합 개발 데이터 복제에 사용하지 않는다.
+- `customers` 추출 컬럼 목록에서 `rrn_encrypted`를 명시적으로 제외하고, 추출 결과 파일에도 해당 컬럼이 존재하지 않는지 검사한다.
+- 주민번호가 메모, 사용자 정의 필드, 기타 텍스트에 입력된 예외 가능성은 별도 개인정보 정제 정책으로 다룬다. 원문 전체 검색이나 로그 출력으로 번호를 노출하지 않는다.
+- 현재 단계에서는 백업·복원·운영 DB 변경을 수행하지 않았다.
+
+### 11.5 상태 구분
+
+- **PASS-STATIC:** GitHub 코드에서 mydb의 고객/메모/사용자 정의 항목/기존 계약 모델과 GFC의 사용자/세션/초대/프로필/계약 API 참조를 확인했다.
+- **PASS-STATIC:** mydb의 주민번호 저장 컬럼명 `customers.rrn_encrypted`, 전용 API 및 UI가 코드에 존재함을 확인했다. 사용자가 제공한 운영 DB 카탈로그 조회에서도 `public.customers.rrn_encrypted` 컬럼 1개가 확인됐다.
+- **OPEN-DB:** 실제 운영 DB의 모든 컬럼·제약조건·인덱스·뷰·트리거와 코드 일치 여부는 아직 전수 확인하지 않았다.
+- **OPEN-MIGRATION:** 선별 백업 allowlist, 사용자 소유권 매핑, 계약 중복 대조, 고객 UUID 매핑은 구현 및 개발 DB 검증 전이다.
+- **NOT RUN:** 전체 DB 백업/복원, 운영 DB DDL/DML, 데이터 이관, 운영 배포.
