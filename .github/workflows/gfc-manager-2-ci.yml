@@ -49,9 +49,10 @@ jobs:
         env:
           GFC2_SECRET_KEY: ci-only-secret-key-that-is-longer-than-32-characters
         run: python -m unittest discover -s tests -v
-      - name: JavaScript syntax
-        working-directory: gfc_manager_2/backend
-        run: node --check static/app.js
+      - name: JavaScript and shell syntax
+        run: |
+          node --check gfc_manager_2/backend/static/app.js
+          bash -n gfc_manager_2/db/bootstrap_dev_db.sh
       - name: Apply isolated CRM migration
         run: |
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
