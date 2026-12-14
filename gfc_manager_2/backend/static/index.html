@@ -47,6 +47,7 @@
   <dialog id="customer-dialog" class="modal">
     <form id="customer-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
+      <div class="notice modal-error hidden" role="alert"></div>
       <div class="form-grid">
         <label class="wide">고객 이름 <b>*</b><input name="name" maxlength="200" required placeholder="이름 입력"></label>
         <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
@@ -63,6 +64,7 @@
 
   <dialog id="detail-dialog" class="modal detail-modal">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
+    <div class="notice modal-error hidden" role="alert"></div>
     <div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
     <section class="tab-panel active" id="panel-profile">
       <form id="edit-customer-form" class="form-grid compact">
@@ -88,6 +90,7 @@
   <dialog id="confirm-dialog" class="modal confirm-modal">
     <div class="modal-head"><div><span class="eyebrow">DUPLICATE CHECK</span><h2>기존 고객과 일치하는 정보가 있습니다</h2></div><button type="button" class="icon-button" data-close="confirm-dialog">×</button></div>
     <p>아래 후보를 확인하세요. 동명이인 또는 전화번호 공유일 수 있으므로 자동으로 병합하지 않습니다.</p>
+    <div class="notice modal-error hidden" role="alert"></div>
     <div id="confirm-candidates" class="candidate-list"></div>
     <div class="modal-actions"><button type="button" class="button ghost" id="back-to-edit">돌아가기</button><button type="button" class="button primary" id="force-create">별도 고객으로 등록</button></div>
   </dialog>
