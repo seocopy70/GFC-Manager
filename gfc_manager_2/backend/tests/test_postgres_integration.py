@@ -122,6 +122,15 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         ).get_json()["consultations"]
         self.assertEqual(history[0]["content"], "첫 상담 기록")
 
+    def test_api_rejects_resident_registration_number_fields(self):
+        response = self.client.post(
+            "/api/customers",
+            json={"name": "개인정보 테스트", "resident_registration_no": "must-not-be-stored"},
+            headers=self.headers,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/customers").get_json()["customers"], [])
+
     def test_customer_data_is_isolated_by_owner(self):
         customer = self.create_customer()
         other = self.make_client(TOKEN2)
