@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <title>GFC Manager 2.0 · 고객관리</title>
+  <title>GFC Manager 2.0</title>
+  <script defer src="assets/js/financial-engine.js"></script>
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/app.js"></script>
 </head>
@@ -13,26 +14,66 @@
     <aside class="sidebar">
       <div class="brand"><span class="brand-mark">G</span><div><strong>GFC Manager</strong><small>2.0 WORKSPACE</small></div></div>
       <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" type="button"><span>▦</span> 고객 관리</button>
+      <button class="nav-item active" type="button" data-view="dashboard"><span>▥</span> 수지관리 대시보드</button>
+      <button class="nav-item" type="button" data-view="customers"><span>▦</span> 고객 관리</button>
+      <button class="nav-item" type="button" data-view="contracts"><span>▤</span> 계약 관리</button>
+      <button class="nav-item" type="button" data-view="fields"><span>⚙</span> 고객 항목 설정</button>
       <div class="side-note"><strong>통합 업무 플랫폼</strong><p>고객 · 상담 · 계약 · 수입을 한곳에서 관리합니다.</p></div>
       <div class="sidebar-foot">독립 개발 환경<br><span>기존 운영 앱과 분리됨</span></div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <div><div class="eyebrow">CUSTOMER RELATIONSHIP</div><h1>고객 관리</h1></div>
+        <div><div class="eyebrow">GFC MANAGER 2.0</div><h1 id="page-title">수지관리 대시보드</h1></div>
         <div class="user-area"><span id="user-name">세션 확인 중</span><span class="avatar" id="user-avatar">G</span></div>
       </header>
-      <section class="toolbar">
+      
+      <section id="dashboard-view" class="dashboard-view">
+        <div class="dashboard-controls content-card">
+          <label>위촉 연월 <input type="month" id="join-date" value="2025-01"></label>
+          <label>Club 등급 <select id="club-tier">
+            <option value="consultant">일반 컨설턴트</option><option value="club_30">30만 Club</option>
+            <option value="club_50">50만 Club</option><option value="club_70">70만 Club</option>
+            <option value="club_100">100만 Club</option><option value="club_150">150만 Club</option>
+            <option value="club_230">명인 Club</option><option value="club_350" selected>프레스티지 명인</option>
+          </select></label>
+          <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
+          <span id="dashboard-source" class="form-hint">계약 원본 읽기 전용 · 계산 결과는 검증 중</span>
+        </div>
+        <div class="dashboard-grid">
+          <div class="dashboard-kpis">
+            <article class="dashboard-kpi"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></article>
+            <article class="dashboard-kpi"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong></article>
+            <article class="dashboard-kpi"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong></article>
+            <article class="dashboard-kpi"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong></article>
+          </div>
+          <article class="content-card dashboard-chart-card">
+            <div class="section-head"><div><h2>현금흐름 예측</h2><p>기존 GFC 계산 엔진 기반 · 월별 추정치</p></div>
+              <div class="dashboard-chart-controls"><button class="chart-range active" data-range="12">12개월</button><button class="chart-range" data-range="24">24개월</button><button class="chart-range" data-range="36">36개월</button></div>
+            </div>
+            <div class="flow-tabs"><button class="flow-tab active" data-flow="all">전체 현금흐름</button><button class="flow-tab" data-flow="self">자기계약 전용 흐름</button></div>
+            <div id="cashflow-bars" class="cashflow-bars"><div class="empty">계약 데이터를 불러오는 중입니다.</div></div>
+            <div class="chart-legend"><span>수입</span><span>지출</span><span>순손익</span></div>
+          </article>
+        </div>
+        <div class="dashboard-lower">
+          <article class="content-card"><div class="section-head"><div><h2>자기계약 안전선</h2><p>최근 최대 6개월과 향후 6개월의 평균 수입 대비 지출</p></div></div>
+            <strong class="safety-value" id="dash-safety">—</strong><p id="dash-safety-note" class="form-hint">계약 데이터를 불러오는 중입니다.</p></article>
+          <article class="content-card"><div class="section-head"><div><h2>계산 및 데이터 상태</h2></div></div>
+            <p id="dash-integrity" class="form-hint">기존 GFC 원본 계약 DB를 읽기 전용으로 사용합니다. 운영 데이터는 수정하지 않습니다.</p>
+            <p class="form-hint">16회차 해지 손익 상세와 월별 수입·지출 원장 UI는 다음 통합 작업에서 기존 모달 동작까지 연결합니다.</p></article>
+        </div>
+      </section>
+      <section class="toolbar" id="customers-toolbar" hidden>
         <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
         <button class="button primary" id="new-customer">＋ 고객 등록</button>
       </section>
       <div id="notice" class="notice hidden" role="status"></div>
-      <section class="stats">
+      <section class="stats" id="customers-stats" hidden>
         <div class="stat-card"><span>검색 결과</span><strong id="customer-count">—</strong><small>현재 목록 기준</small></div>
         <div class="stat-card"><span>빠른 검색</span><strong>이름 · 전화</strong><small>현재 및 과거 번호 포함</small></div>
         <div class="stat-card"><span>데이터 범위</span><strong>내 고객</strong><small>계정별 접근 권한 적용</small></div>
       </section>
-      <section class="content-card">
+      <section class="content-card" id="customers-card" hidden>
         <div class="section-head"><div><h2>고객 목록</h2><p>고객을 선택하면 연락처와 상담 이력을 확인할 수 있습니다.</p></div><button class="button ghost small" id="refresh">새로고침 ↻</button></div>
         <div class="table-wrap">
           <table><thead><tr><th>고객</th><th>전화번호</th><th>이메일</th><th>분류</th><th>최근 수정</th><th></th></tr></thead>
@@ -40,7 +81,7 @@
         </div>
         <div class="mobile-list" id="mobile-rows"></div>
       </section>
-      <section class="content-card" style="margin-top:18px">
+      <section class="content-card" id="contracts-view" style="margin-top:18px" hidden>
         <div class="section-head">
           <div><h2>보험계약</h2><p>기존 GFC 운영 DB의 계약 원본을 읽기 전용으로 조회합니다.</p></div>
           <div><span id="contract-connection-status" class="tag">연결 확인 중</span> <button class="button ghost small" id="contract-refresh">새로고침 ↻</button></div>
@@ -51,6 +92,17 @@
         </div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
         <p class="form-hint">원본: gfc_manager_db.public.contracts · GFC2는 현재 조회만 허용됩니다.</p>
+      </section>
+      
+      <section id="fields-view" class="content-card" hidden>
+        <div class="section-head"><div><h2>고객 사용자 정의 항목</h2><p>항목별 입력창 표시, 목록 표시, 순서와 유형을 설정합니다. 숨김은 기존 값을 보존합니다.</p></div></div>
+        <form id="new-field-form" class="field-create-form">
+          <input name="field_name" required maxlength="200" placeholder="새 항목 이름">
+          <select name="field_type"><option value="text">텍스트</option><option value="number">숫자</option><option value="date">날짜</option><option value="select">선택형</option><option value="textarea">긴 텍스트</option><option value="checkbox">체크</option></select>
+          <input name="options" placeholder="선택값 (쉼표로 구분)">
+          <button class="button primary">항목 추가</button>
+        </form>
+        <div id="field-settings-list" class="field-settings-list"><div class="empty">항목 설정을 불러오는 중입니다.</div></div>
       </section>
       <footer>GFC Manager 2.0 <span>· 고객 및 상담 관리 모듈</span></footer>
     </main>
