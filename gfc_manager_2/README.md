@@ -10,6 +10,7 @@
 - db/bootstrap_dev_db.sh: 전용 개발 DB 생성 스크립트
 - db/grant_auth_readonly.sql: 기존 GFC 세션 검증용 최소 읽기 권한 SQL
 - deploy/: systemd 및 Caddy 참고 템플릿
+- DEPLOYMENT_RUNBOOK.md: Oracle DB VM/앱 VM 순서별 배포 절차
 - .env.example: 비밀값을 제외한 환경변수 예시
 
 ## 데이터 원칙
@@ -47,7 +48,7 @@ grant_auth_readonly.sql은 기존 gfc_manager_db에 gfc2_auth_ro 역할과 최�
 \password gfc2_auth_ro
 ```
 
-이 역할은 app_users(id,username,email) 및 app_sessions(token_hash,user_id,revoked_at,expires_at) 컬럼만 읽는다. 애플리케이션도 연결 자체를 READ ONLY로 설정한다.
+이 역할은 app_users(id,username,email,is_active) 및 app_sessions(token_hash,user_id,revoked_at,expires_at) 컬럼만 읽는다. 애플리케이션도 연결 자체를 READ ONLY로 설정한다.
 
 ## 앱 VM 배치 준비
 - .env.example을 참고해 /etc/gfc-manager-2/gfc-manager-2.env를 작성한다. 실제 비밀값은 GitHub에 올리지 않는다.
@@ -79,8 +80,9 @@ node --check static/app.js
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, DB bootstrap, systemd/Caddy 템플릿, CI workflow 반영
 - PASS-STATIC: API owner 범위, 하위 데이터 복합 FK, 상대경로 배포, 인증 연결 READ ONLY 설정, 현재/과거 전화번호 중복 후보 분기 확인. 개발 DB bootstrap의 migration 경로와 SQL heredoc도 수정
-- PASS-CI: GitHub Actions #19 성공 — Python 단위 테스트 9개 통과(통합 테스트 5개는 별도 DB 단계에서 실행), PostgreSQL 통합 테스트 5개 통과, JavaScript 문법 검사, bootstrap shell 문법 검사, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
+- PASS-CI: GitHub Actions #24 성공 — Python 단위 테스트 9개 통과(통합 테스트 5개는 별도 DB 단계에서 실행), PostgreSQL 통합 테스트 5개 통과, JavaScript 문법 검사, bootstrap shell 문법 검사, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
 - OPEN-TEST: 로컬 Oracle/브라우저 실행 테스트는 미실행. CI의 임시 PostgreSQL 16 환경에서 API·DB 통합 테스트는 PASS
-- OPEN-DB: 개발 DB migration·세션 호환성 미검증
+- OPEN-DB: Oracle 개발 DB migration·실제 GFC 세션 호환성 미검증
+- OPEN-ORACLE: 배포 명령서 작성 완료. 실제 Oracle VM 네트워크·pg_hba·권한·서비스·Caddy는 아직 적용/검증하지 않음
 - NOT RUN: 운영 DB 권한 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
 고객 데이터 이관은 별도 allowlist 추출·개인정보 정제 절차로 수행한다.
