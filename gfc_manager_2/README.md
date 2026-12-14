@@ -5,7 +5,7 @@
 ## 구성
 - backend/app.py: 독립 고객·전화번호·상담 API 및 프론트엔드 서빙
 - backend/static/: 고객 관리 화면(HTML/CSS/JavaScript)
-- backend/tests/: 기본 DB 비의존 테스트
+- backend/tests/: 기본 DB 비의존 보안/화면 테스트 및 PostgreSQL 통합 테스트
 - db/migrations/001_crm_baseline.sql: CRM 스키마
 - db/bootstrap_dev_db.sh: 전용 개발 DB 생성 스크립트
 - db/grant_auth_readonly.sql: 기존 GFC 세션 검증용 최소 읽기 권한 SQL
@@ -78,9 +78,9 @@ node --check static/app.js
 
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, DB bootstrap, systemd/Caddy 템플릿, CI workflow 반영
-- PASS-STATIC: API owner 범위, 하위 데이터 복합 FK, 상대경로 배포, 인증 연결 READ ONLY 설정 확인
-- PASS-CI: GitHub Actions #8 성공 — Python 단위 테스트, JavaScript 문법, bootstrap shell 문법, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
-- OPEN-TEST: 로컬 Python/브라우저 실행 테스트 미실행
+- PASS-STATIC: API owner 범위, 하위 데이터 복합 FK, 상대경로 배포, 인증 연결 READ ONLY 설정, 현재/과거 전화번호 중복 후보 분기 확인. 개발 DB bootstrap의 migration 경로와 SQL heredoc도 수정
+- PASS-CI (기준 실행): GitHub Actions #8 성공 — Python 단위 테스트, JavaScript 문법, bootstrap shell 문법, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인. 이후 추가한 PostgreSQL 통합 테스트는 새 CI 실행 결과 대기
+- OPEN-TEST: 로컬 Python/브라우저 실행 테스트 미실행. PostgreSQL 통합 테스트는 CI에서 실행하도록 추가했으며 새 실행 결과 대기
 - OPEN-DB: 개발 DB migration·세션 호환성 미검증
 - NOT RUN: 운영 DB 권한 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
 고객 데이터 이관은 별도 allowlist 추출·개인정보 정제 절차로 수행한다.
