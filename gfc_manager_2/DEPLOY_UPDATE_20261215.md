@@ -1,0 +1,80 @@
+# GFC Manager 2.0 — 2026-12-15 개발분 적용 절차
+
+> 적용 대상은 반드시 `gfc2_development_db`와 GFC2 개발 서비스뿐이다. 기존 GFC 운영 앱/DB와 mydb 운영 앱/DB에는 적용하지 않는다.
+
+## 1. DB VM에서 개발 DB migration 적용
+
+DB VM `db-server`에서 실행:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/seocopy70/GFC-Manager/feature/gfc-manager-2.0/gfc_manager_2/db/migrations/003_custom_fields_and_financial_settings.sql" \
+| sudo -u postgres psql -X -P pager=off -v ON_ERROR_STOP=1 -d gfc2_development_db
+```
+
+예상 결과: `ALTER TABLE`, `CREATE TABLE`, `DO`, `COMMIT`.
+
+확인:
+
+```bash
+sudo -u postgres psql -X -P pager=off -d gfc2_development_db -c "
+SELECT column_name
+FROM information_schema.columns
+WHERE table_schema='crm' AND table_name='custom_fields'
+  AND column_name IN ('show_in_form','show_in_list')
+ORDER BY column_name;
+
+SELECT to_regclass('crm.user_financial_settings') AS financial_settings_table;
+"
+```
+
+기대: show_in_form/show_in_list 2개 열과 crm.user_financial_settings 존재.
+
+## 2. App VM에서 브랜치 업데이트
+
+App VM `instance-20260924-1524`에서 실행:
+
+```bash
+cd /opt/gfc-manager-2
+git status --short
+git fetch origin
+git pull --ff-only origin feature/gfc-manager-2.0
+
+python -m py_compile gfc_manager_2/backend/app.py
+node --check gfc_manager_2/backend/static/app.js
+node --check gfc_manager_2/backend/static/js/financial-engine.js
+node gfc_manager_2/tests/financial-engine.test.js
+```
+
+Git status에 사용자가 보존해야 할 변경이 있다면 pull을 강행하지 말고 먼저 상태를 확인한다.
+
+## 3. 개발 서비스 재시작 및 헬스 확인
+
+```bash
+sudo systemctl restart gfc-manager-2.service
+sudo systemctl --no-pager --full status gfc-manager-2.service
+curl -fsS http://127.0.0.1:8003/api/health
+curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
+```
+
+## 4. 브라우저 검증
+
+`https://gfc-man.duckdns.org/gfc2/` 접속 후:
+
+1. 기본 진입 화면이 수지관리 대시보드인지 확인.
+2. 계약 수, 진성/자기 구분, 당월 수입·지출·순손익 표시 확인.
+3. 12/24/36개월 및 전체/자기계약 현금흐름 전환 확인.
+4. 자기계약 안전선 및 16회차 손익 표 확인.
+5. 고객 관리 메뉴에서 고객목록·상세·상담·전화번호 이력 확인.
+6. 고객 항목 설정에서 추가/이름 변경/숨김/순서/삭제 및 입력창·목록 표시 확인.
+7. 고객 상세에서 사용자 정의 값 저장 후 목록 열에 반영되는지 확인.
+8. 계약 관리에서 기존 계약 원본이 계속 조회 전용인지 확인.
+
+## 5. 현재 검증 범위
+
+- GitHub Actions run 72: Python unit/integration tests, JavaScript syntax, Node financial fixtures, migrations 001–003, read-only grants — PASS.
+- 별도 V8 실행 baseline fixtures 7종 — PASS.
+- App VM의 실제 서비스/브라우저 검증 — 아직 수행 전.
+- 기존 GFC 운영 대시보드와 실제 계약 데이터의 금액별 수치 대조 — 아직 OPEN.
+- 16회차 계산은 엔진 함수 연결 상태이며, 기존 GFC의 상세 설명/판정 UI와 완전히 동일한지는 별도 비교 필요.
+
+실제 운영 전환은 별도 승인과 데이터/계산 결과 대조가 끝난 뒤에만 진행한다.
