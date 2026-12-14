@@ -79,7 +79,7 @@ node --check static/app.js
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, DB bootstrap, systemd/Caddy 템플릿, CI workflow 반영
 - PASS-STATIC: API owner 범위, 하위 데이터 복합 FK, 상대경로 배포, 인증 연결 READ ONLY 설정, 현재/과거 전화번호 중복 후보 분기 확인. 개발 DB bootstrap의 migration 경로와 SQL heredoc도 수정
-- PASS-CI: GitHub Actions #19 성공 — Python 테스트 14개, PostgreSQL 통합 테스트 5개, JavaScript 문법 검사, bootstrap shell 문법 검사, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
+- PASS-CI: GitHub Actions #19 성공 — Python 단위 테스트 9개 통과(통합 테스트 5개는 별도 DB 단계에서 실행), PostgreSQL 통합 테스트 5개 통과, JavaScript 문법 검사, bootstrap shell 문법 검사, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
 - OPEN-TEST: 로컬 Oracle/브라우저 실행 테스트는 미실행. CI의 임시 PostgreSQL 16 환경에서 API·DB 통합 테스트는 PASS
 - OPEN-DB: 개발 DB migration·세션 호환성 미검증
 - NOT RUN: 운영 DB 권한 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
