@@ -55,6 +55,8 @@ jobs:
           bash -n gfc_manager_2/db/bootstrap_dev_db.sh
           test -f gfc_manager_2/db/migrations/001_crm_baseline.sql
           grep -F 'MIGRATION="${SCRIPT_DIR}/migrations/001_crm_baseline.sql"' gfc_manager_2/db/bootstrap_dev_db.sh
+          grep -F 'ALTER ROLE gfc2_dev LOGIN' gfc_manager_2/db/bootstrap_dev_db.sh
+          grep -F 'GRANT SELECT (id, username, email, is_active)' gfc_manager_2/db/grant_auth_readonly.sql
       - name: Apply isolated CRM migration
         run: |
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
@@ -62,6 +64,14 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name IN ('customers','customer_phones','consultations')")" = "3"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM pg_indexes WHERE schemaname='crm' AND indexname IN ('uq_crm_phone_current_per_customer','uq_crm_phone_primary_per_customer')")" = "2"
+      - name: Validate least-privilege legacy auth grants on disposable database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE gfc_manager_db"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_users (id uuid PRIMARY KEY, username text, email text, is_active boolean, password_hash text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_sessions (token_hash text, user_id uuid, revoked_at timestamptz, expires_at timestamptz, user_agent text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -f gfc_manager_2/db/grant_auth_readonly.sql
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND ((table_name='app_users' AND column_name IN ('id','username','email','is_active')) OR (table_name='app_sessions' AND column_name IN ('token_hash','user_id','revoked_at','expires_at')))")" = "8"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND column_name='password_hash'")" = "0"
       - name: PostgreSQL-backed CRM integration tests
         working-directory: gfc_manager_2/backend
         env:
