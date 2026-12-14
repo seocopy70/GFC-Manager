@@ -73,7 +73,7 @@ function renderCustomers(){
     $("#customer-rows").innerHTML='<tr><td colspan="'+(6+(state.customFields||[]).length)+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
     $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>'; return;
   }
-  $("#custom-field-heads").innerHTML=(state.customFields||[]).map(f=>"<th>"+esc(f.field_name)+"</th>").join("");
+  $("#custom-field-heads").outerHTML=(state.customFields||[]).map((f,i)=>"<th "+(i===(state.customFields.length-1)?'id="custom-field-heads"':"")+">"+esc(f.field_name)+"</th>").join("")||'<th id="custom-field-heads"></th>';
   $("#customer-rows").innerHTML=state.customers.map(c=>{const values=state.customFieldValues[c.id]||{};const extra=(state.customFields||[]).map(f=>"<td>"+esc(values[f.id]||"—")+"</td>").join("");return `<tr data-open-customer="${esc(c.id)}"><td><strong>${esc(c.name)}</strong><small class="subline">${esc(c.email||"이메일 미등록")}</small></td><td>${esc(c.primary_phone||"미등록")}</td><td>${esc(c.email||"—")}</td><td><span class="tag">${esc(c.category||"미분류")}</span></td><td>${date(c.updated_at)}</td>${extra}<td><button class="text-button" data-open-customer="${esc(c.id)}">상세 보기 →</button></td></tr>`;}).join("");
   $("#mobile-rows").innerHTML=state.customers.map(c=>`<button class="mobile-customer" data-open-customer="${esc(c.id)}"><span><strong>${esc(c.name)}</strong><small>${esc(c.primary_phone||"전화번호 미등록")}</small></span><span class="tag">${esc(c.category||"미분류")}</span></button>`).join("");
 }
