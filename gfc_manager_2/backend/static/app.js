@@ -69,7 +69,7 @@ async function loadCustomers(){
 function renderCustomers(){
   $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR");
   if(!state.customers.length){
-    $("#custom-field-heads").innerHTML=(state.customFields||[]).map(f=>"<th>"+esc(f.field_name)+"</th>").join("");
+    $("#custom-field-heads").outerHTML=(state.customFields||[]).map((f,i)=>"<th "+(i===(state.customFields.length-1)?'id="custom-field-heads"':"")+">"+esc(f.field_name)+"</th>").join("")||'<th id="custom-field-heads"></th>';
     $("#customer-rows").innerHTML='<tr><td colspan="'+(6+(state.customFields||[]).length)+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
     $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>'; return;
   }
@@ -236,8 +236,14 @@ async function loadDashboard(){
   const status=safety.ratio<=safety.safeThreshold?"안전":safety.ratio<=safety.cautionThreshold?"주의":"위험";
   $("#dash-safety-note").textContent=status+" · 기준 "+(safety.safeThreshold*100)+"% / "+(safety.cautionThreshold*100)+"% · 평균 수입 "+money(safety.avgIncome)+" · 평균 지출 "+money(safety.avgExpense);
   $("#dash-integrity").textContent="계약 "+contracts.length+"건 계산 완료. 기존 GFC 계산 엔진을 이식했으며, 원본 앱과의 수치 대조는 아직 미완료입니다.";
-  renderCashflow();
+  renderCashflow();renderSurrenderAnalysis(contracts);
  }catch(e){console.error(e);$("#dash-integrity").textContent="계산 오류: "+(e.message||e);$("#cashflow-bars").innerHTML='<div class="empty">계산 결과를 만들지 못했습니다.</div>';}
+}
+function renderSurrenderAnalysis(contracts){
+ const self=contracts.filter(c=>c.contractType==="자기계약");
+ if(!self.length){$("#surrender-analysis-rows").innerHTML='<tr><td colspan="5" class="empty">분석할 자기계약이 없습니다.</td></tr>';return;}
+ const rows=self.map(c=>({c,a:GfcAdvancedEngine.evaluateSelfContractDecision(c,contracts,state.joinDate,state.clubTier)})).filter(x=>x.a);
+ $("#surrender-analysis-rows").innerHTML=rows.length?rows.map(({c,a})=>'<tr><td>'+esc(c.client||c.title||"계약")+'</td><td>'+money(a.totalIncomeNet)+'</td><td>'+money(a.totalExpense15)+'</td><td>'+money(a.surrender16)+'</td><td><strong class="'+(a.netProfitAt16>=0?"profit-positive":"profit-negative")+'">'+money(a.netProfitAt16)+'</strong></td></tr>').join(""):'<tr><td colspan="5" class="empty">분석 가능한 계약이 없습니다. 계약 시작일·보험료·TP를 확인하세요.</td></tr>';
 }
 function renderCashflow(){
  const rows=state.cashflow||[];if(!rows.length){$("#cashflow-bars").innerHTML='<div class="empty">예측할 계약이 없습니다.</div>';return;}
