@@ -114,7 +114,7 @@ async function openCustomer(id){
     $("#detail-subtitle").textContent="고객 ID · "+state.active.id;
     const form=$("#edit-customer-form");
     for(const k of ["name","email","address","category","source"]) form.elements[k].value=state.active[k]||"";
-    await Promise.all([loadPhones(),loadConsultations()]);
+    await Promise.all([loadPhones(),loadConsultations(),loadCustomFields()]);
     switchTab("profile"); open("detail-dialog");
   } catch(e){ showError(e); }
 }
@@ -126,6 +126,11 @@ async function loadPhones(){
   const result=await api("api/customers/"+state.active.id);
   const phones=result.phones||[];
   $("#phone-list").innerHTML=phones.length?phones.map(p=>`<div class="history-row"><div><strong>${esc(p.phone_number)}</strong><small>${p.is_primary?"대표번호 · ":""}사용 시작 ${date(p.valid_from)} · ${p.valid_to?"사용 종료 "+date(p.valid_to):"현재 사용 중"}</small></div>${!p.valid_to?'<button class="button ghost small" data-end-phone="'+esc(p.id)+'">사용 종료</button>':'<span class="tag muted">과거 번호</span>'}</div>`).join(""):'<div class="empty">등록된 전화번호가 없습니다.</div>';
+}
+async function loadCustomFields(){
+  const result=await api("api/customers/"+state.active.id+"/custom-fields");
+  const fields=result.custom_fields||[];
+  $("#custom-field-list").innerHTML=fields.length?fields.map(f=>`<div class="custom-field-row"><span>${esc(f.field_name)}</span><strong>${esc(f.field_value||"—")}</strong></div>`).join(""):'<div class="empty">등록된 사용자 정의 항목이 없습니다.</div>';
 }
 async function loadConsultations(){
   const result=await api("api/customers/"+state.active.id+"/consultations");
