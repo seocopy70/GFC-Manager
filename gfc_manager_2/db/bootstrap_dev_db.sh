@@ -30,7 +30,7 @@ echo "At the postgres=# prompt, enter: \\password $DB_ROLE"
 echo "Enter the password twice, then enter: \\q"
 sudo -u postgres psql -X -d postgres
 sudo -u postgres createdb --owner="$DB_ROLE" "$DB_NAME"
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" -f "$MIGRATION"
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" < "$MIGRATION"
 sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" <<SQL
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA crm
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO $DB_ROLE;
