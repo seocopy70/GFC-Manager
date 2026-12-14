@@ -4,7 +4,7 @@ set -euo pipefail
 DB_NAME="gfc2_development_db"
 DB_ROLE="gfc2_dev"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-MIGRATION="${SCRIPT_DIR}/001_crm_baseline.sql"
+MIGRATION="${SCRIPT_DIR}/migrations/001_crm_baseline.sql"
 
 if [[ ! -f "$MIGRATION" ]]; then
   echo "Migration file not found: $MIGRATION" >&2
