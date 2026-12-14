@@ -53,6 +53,13 @@ def out(row):
 def data():
     x=request.get_json(silent=True)
     return x if isinstance(x,dict) else {}
+def has_rrn_field(payload):
+    for key in payload:
+        normalized = re.sub(r"[^a-z0-9가-힣]", "", str(key).lower())
+        if "rrn" in normalized or "residentregistration" in normalized or "주민등록번호" in normalized:
+            return True
+    return False
+
 
 def login_required(write=False):
     def deco(fn):
@@ -142,7 +149,7 @@ def create_app():
     @login_required(True)
     def create_customer():
         d=data()
-        if {"rrn","rrn_encrypted","resident_registration_number"} & d.keys():
+        if has_rrn_field(d):
             return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
         name=str(d.get("name") or "").strip(); phone=str(d.get("phone") or "").strip()
         if not name or len(name)>200: return jsonify(error="고객 이름을 입력해주세요."),400
@@ -209,7 +216,7 @@ def create_app():
     def update_customer(customer_id):
         cid=as_uuid(customer_id); d=data()
         if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
-        if {"rrn","rrn_encrypted","resident_registration_number"} & d.keys():
+        if has_rrn_field(d):
             return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
         values={k:d[k] for k in FIELDS if k in d}
         if not values: return jsonify(error="수정할 항목이 없습니다."),400
