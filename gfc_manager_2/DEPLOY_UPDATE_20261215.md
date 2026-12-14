@@ -71,10 +71,17 @@ curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
 
 ## 5. 현재 검증 범위
 
-- GitHub Actions run 72: Python unit/integration tests, JavaScript syntax, Node financial fixtures, migrations 001–003, read-only grants — PASS.
-- 별도 V8 실행 baseline fixtures 7종 — PASS.
-- App VM의 실제 서비스/브라우저 검증 — 아직 수행 전.
-- 기존 GFC 운영 대시보드와 실제 계약 데이터의 금액별 수치 대조 — 아직 OPEN.
-- 16회차 계산은 엔진 함수 연결 상태이며, 기존 GFC의 상세 설명/판정 UI와 완전히 동일한지는 별도 비교 필요.
+- GitHub Actions run 86 (commit e14027f): Python unit tests, JavaScript syntax, 7 financial-engine fixtures, migrations 001–003, read-only grants, PostgreSQL CRM integration tests — PASS.
+- PostgreSQL integration tests include custom-field creation/rename/value persistence/display flags/delete, per-owner financial settings, invalid dates and RRN-label rejection.
+- Frontend structural checks include dashboard KPI, cashflow chart, safety chart, self-contract analysis, forecast range and premium recommendation controls — PASS.
+- Dashboard layout now follows the original GFC information hierarchy: left stacked KPI cards + main cashflow chart; lower safety analysis + 16th-month self-contract analysis. Historical months and future forecast range are included.
+- Cashflow chart uses the original GFC engine outputs: genuine-contract income, self-contract income, self-contract premium expense and monthly net profit; self-only tab and 12/24/36-month ranges.
+- Safety analysis includes new/senior thresholds, average-window ratio, monthly premium headroom estimate and forward ratio trend.
+- Choice field options are editable; single-select and multi-select controls are supported.
+- Latest code commit tested by run 86: `e14027f3996b9cf046a194559ac0212c78835406`.
+- App VM actual service/browser verification — not yet performed; requires deployment on the Oracle App VM.
+- Numeric parity against the live original GFC application using real contract data — OPEN. The source calculation engine is reused, but live-output parity has not been established.
+- Detailed KPI income/expense modal drill-down and the original self-contract verdict/detail modal are not yet fully ported; current self-contract cards expand to show calculation components.
+- Production cutover remains prohibited until live comparison and explicit approval.
 
 실제 운영 전환은 별도 승인과 데이터/계산 결과 대조가 끝난 뒤에만 진행한다.
