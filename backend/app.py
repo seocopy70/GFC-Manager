@@ -15,7 +15,7 @@ import bcrypt
 import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from psycopg2 import errors
-from flask import Flask, request, jsonify, g, make_response
+from flask import Flask, request, jsonify, g, make_response, abort
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -51,6 +51,7 @@ CONTRACT_FIELDS = {
     "terminationMonth": "termination_month",
     "productGroup": "product_group",
     "client": "client",
+    "customerId": "customer_id",  # mydb 고객(public.customers.id) 연결 (없으면 NULL)
     "company": "company",
     "title": "title",
     "startDate": "start_date",
@@ -121,7 +122,7 @@ def issue_session(user_id):
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """INSERT INTO public.app_sessions
+                """INSERT INTO gfc.app_sessions
                    (user_id, token_hash, expires_at, user_agent)
                    VALUES (%s, %s, %s, %s)""",
                 (
@@ -151,8 +152,8 @@ def current_user():
             digest = token_digest(token)
             cur.execute(
                 """SELECT u.id, u.username, u.email
-                   FROM public.app_sessions s
-                   JOIN public.app_users u ON u.id = s.user_id
+                   FROM gfc.app_sessions s
+                   JOIN gfc.app_users u ON u.id = s.user_id
                    WHERE s.token_hash = %s
                      AND s.revoked_at IS NULL
                      AND s.expires_at > now()
@@ -163,7 +164,7 @@ def current_user():
             row = cur.fetchone()
             if row:
                 cur.execute(
-                    "UPDATE public.app_sessions SET last_seen_at = now() WHERE token_hash = %s",
+                    "UPDATE gfc.app_sessions SET last_seen_at = now() WHERE token_hash = %s",
                     (digest,),
                 )
             return public_user(row) if row else None
@@ -226,6 +227,7 @@ def contract_values(data, creating=False):
         "terminationMonth": 0,
         "productGroup": "건강/상해보험",
         "client": "",
+        "customerId": None,
         "company": "삼성생명",
         "title": "",
         "startDate": datetime.now().date().isoformat(),
@@ -309,7 +311,7 @@ def login():
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """SELECT id, username, email, password_hash, is_active
-                   FROM public.app_users
+                   FROM gfc.app_users
                    WHERE lower(email) = lower(%s) OR lower(username) = lower(%s)
                    LIMIT 1""",
                 (identifier, identifier),
@@ -328,7 +330,7 @@ def login():
             if not valid:
                 return jsonify(error="아이디 또는 비밀번호가 올바르지 않습니다."), 401
             cur.execute(
-                "UPDATE public.app_users SET last_login_at = now() WHERE id = %s",
+                "UPDATE gfc.app_users SET last_login_at = now() WHERE id = %s",
                 (row["id"],),
             )
             user = public_user(row)
@@ -381,11 +383,11 @@ def create_invite():
         with conn.cursor() as cur:
             # 같은 이메일의 이전 미사용 코드는 모두 폐기
             cur.execute(
-                "DELETE FROM public.invites WHERE email = %s AND used_at IS NULL",
+                "DELETE FROM gfc.invites WHERE email = %s AND used_at IS NULL",
                 (email,),
             )
             cur.execute(
-                """INSERT INTO public.invites (email, code_hash, expires_at, created_by)
+                """INSERT INTO gfc.invites (email, code_hash, expires_at, created_by)
                    VALUES (%s, %s, %s, %s)""",
                 (email, invite_digest(email, code), expires_at, g.user["id"]),
             )
@@ -410,8 +412,8 @@ def admin_list_users():
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """SELECT u.id, u.email, u.last_login_at,
-                          (SELECT count(*) FROM public.contracts c WHERE c.user_id = u.id) AS contract_count
-                   FROM public.app_users u
+                          (SELECT count(*) FROM gfc.contracts c WHERE c.user_id = u.id) AS contract_count
+                   FROM gfc.app_users u
                    ORDER BY lower(u.email)"""
             )
             rows = cur.fetchall()
@@ -448,7 +450,7 @@ def admin_delete_user(user_id):
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                "SELECT id, email FROM public.app_users WHERE id = %s FOR UPDATE",
+                "SELECT id, email FROM gfc.app_users WHERE id = %s FOR UPDATE",
                 (target_id,),
             )
             target = cur.fetchone()
@@ -461,12 +463,12 @@ def admin_delete_user(user_id):
                 return jsonify(error="확인용 이메일이 일치하지 않습니다."), 400
 
             # 한 트랜잭션으로 처리: 중간에 하나라도 실패하면 전부 취소됩니다.
-            cur.execute("DELETE FROM public.app_sessions WHERE user_id = %s", (target_id,))
-            cur.execute("DELETE FROM public.contracts WHERE user_id = %s", (target_id,))
+            cur.execute("DELETE FROM gfc.app_sessions WHERE user_id = %s", (target_id,))
+            cur.execute("DELETE FROM gfc.contracts WHERE user_id = %s", (target_id,))
             deleted_contracts = cur.rowcount
-            cur.execute("DELETE FROM public.profiles WHERE id = %s", (target_id,))
-            cur.execute("DELETE FROM public.invites WHERE email = %s", (email,))
-            cur.execute("DELETE FROM public.app_users WHERE id = %s", (target_id,))
+            cur.execute("DELETE FROM gfc.profiles WHERE id = %s", (target_id,))
+            cur.execute("DELETE FROM gfc.invites WHERE email = %s", (email,))
+            cur.execute("DELETE FROM gfc.app_users WHERE id = %s", (target_id,))
     return jsonify(ok=True, email=email, deletedContracts=deleted_contracts)
 
 
@@ -502,7 +504,7 @@ def signup():
                 # 이 이메일로 발급된 가장 최근 미사용 코드를 잠그고 확인
                 cur.execute(
                     """SELECT id, code_hash, expires_at, attempts
-                       FROM public.invites
+                       FROM gfc.invites
                        WHERE email = %s AND used_at IS NULL
                        ORDER BY created_at DESC LIMIT 1
                        FOR UPDATE""",
@@ -517,13 +519,13 @@ def signup():
                     return jsonify(error=INVITE_FAIL_MESSAGE), 403
                 if not hmac.compare_digest(invite["code_hash"], invite_digest(email, invite_code)):
                     cur.execute(
-                        "UPDATE public.invites SET attempts = attempts + 1 WHERE id = %s",
+                        "UPDATE gfc.invites SET attempts = attempts + 1 WHERE id = %s",
                         (invite["id"],),
                     )
                     return jsonify(error=INVITE_FAIL_MESSAGE), 403  # 정상 반환이므로 오입력 횟수는 커밋됨
 
                 cur.execute(
-                    """INSERT INTO public.app_users
+                    """INSERT INTO gfc.app_users
                        (id, username, email, password_hash, email_verified, is_active)
                        VALUES (gen_random_uuid(), %s, %s, %s, TRUE, TRUE)
                        RETURNING id""",
@@ -531,13 +533,13 @@ def signup():
                 )
                 new_user_id = cur.fetchone()["id"]
                 cur.execute(
-                    """INSERT INTO public.profiles (id, settings)
+                    """INSERT INTO gfc.profiles (id, settings)
                        VALUES (%s, %s)
                        ON CONFLICT (id) DO NOTHING""",
                     (new_user_id, Json(DEFAULT_SETTINGS)),
                 )
                 cur.execute(
-                    "UPDATE public.invites SET used_at = now() WHERE id = %s",
+                    "UPDATE gfc.invites SET used_at = now() WHERE id = %s",
                     (invite["id"],),
                 )
     except errors.UniqueViolation:
@@ -557,7 +559,7 @@ def logout():
         with db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """UPDATE public.app_sessions
+                    """UPDATE gfc.app_sessions
                        SET revoked_at = now()
                        WHERE token_hash = %s AND revoked_at IS NULL""",
                     (token_digest(token),),
@@ -579,13 +581,13 @@ def get_profile():
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                """INSERT INTO public.profiles (id, settings)
+                """INSERT INTO gfc.profiles (id, settings)
                    VALUES (%s, %s)
                    ON CONFLICT (id) DO NOTHING""",
                 (g.user["id"], Json(DEFAULT_SETTINGS)),
             )
             cur.execute(
-                "SELECT settings FROM public.profiles WHERE id = %s",
+                "SELECT settings FROM gfc.profiles WHERE id = %s",
                 (g.user["id"],),
             )
             row = cur.fetchone()
@@ -603,7 +605,7 @@ def save_profile():
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """INSERT INTO public.profiles (id, settings)
+                """INSERT INTO gfc.profiles (id, settings)
                    VALUES (%s, %s)
                    ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings""",
                 (g.user["id"], Json(settings)),
@@ -617,7 +619,7 @@ def get_contracts():
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                """SELECT * FROM public.contracts
+                """SELECT * FROM gfc.contracts
                    WHERE user_id = %s AND is_deleted = FALSE
                    ORDER BY created_at DESC, id""",
                 (g.user["id"],),
@@ -636,7 +638,7 @@ def get_recently_deleted():
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                """SELECT * FROM public.contracts
+                """SELECT * FROM gfc.contracts
                    WHERE user_id = %s AND is_deleted = TRUE
                    ORDER BY deleted_at DESC NULLS LAST, created_at DESC
                    LIMIT %s""",
@@ -646,19 +648,61 @@ def get_recently_deleted():
     return jsonify(contracts=[serialize_contract(row) for row in rows])
 
 
+def link_customer(cur, values):
+    """계약에 연결할 고객(customer_id)을 검증한다. 내 소유의 삭제되지 않은 고객만 연결할 수 있다."""
+    if "customer_id" not in values:
+        return
+    raw = values["customer_id"]
+    if raw in (None, "", 0, "0"):
+        values["customer_id"] = None
+        return
+    try:
+        customer_id = int(raw)
+    except (TypeError, ValueError):
+        abort(400, "고객 연결 값이 올바르지 않습니다.")
+    cur.execute(
+        "SELECT 1 FROM public.customers WHERE id = %s AND owner_id = %s AND deleted_at IS NULL",
+        (customer_id, g.user["id"]),
+    )
+    if not cur.fetchone():
+        abort(400, "연결할 고객을 찾을 수 없습니다.")
+    values["customer_id"] = customer_id
+
+
+@app.get("/api/customers")
+@authenticated
+def get_customers():
+    """계약 등록 화면의 고객 선택용 목록: mydb 고객 중 내 소유 고객의 최소 정보(id·이름·전화·구분)만 반환."""
+    rows = []
+    try:
+        with db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """SELECT id, name, phone, category FROM public.customers
+                       WHERE owner_id = %s AND deleted_at IS NULL
+                       ORDER BY name, id LIMIT 2000""",
+                    (g.user["id"],),
+                )
+                rows = cur.fetchall()
+    except (errors.UndefinedTable, errors.UndefinedColumn, errors.InsufficientPrivilege):
+        app.logger.warning("고객 목록을 읽을 수 없습니다 (DB 통합 마이그레이션/권한 확인 필요)")
+    return jsonify(customers=[dict(r) for r in rows])
+
+
 @app.post("/api/contracts")
 @authenticated
 def add_contract():
     values = contract_values(json_body(), creating=True)
     columns = ["user_id"] + list(values.keys())
-    params = [g.user["id"]] + list(values.values())
     placeholders = ["%s"] * len(columns)
-    sql = (
-        "INSERT INTO public.contracts (" + ", ".join(columns) + ") VALUES (" +
-        ", ".join(placeholders) + ") RETURNING *"
-    )
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            link_customer(cur, values)
+            params = [g.user["id"]] + list(values.values())
+            sql = (
+                "INSERT INTO gfc.contracts (" + ", ".join(columns) + ") VALUES (" +
+                ", ".join(placeholders) + ") RETURNING *"
+            )
             cur.execute(sql, params)
             row = cur.fetchone()
     return jsonify(contract=serialize_contract(row)), 201
@@ -671,13 +715,14 @@ def update_contract(contract_id):
     if not values:
         return jsonify(error="수정할 계약 정보가 없습니다."), 400
     assignments = [column + " = %s" for column in values.keys()]
-    params = list(values.values()) + [contract_id, g.user["id"]]
     sql = (
-        "UPDATE public.contracts SET " + ", ".join(assignments) +
+        "UPDATE gfc.contracts SET " + ", ".join(assignments) +
         " WHERE id = %s AND user_id = %s AND is_deleted = FALSE RETURNING *"
     )
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            link_customer(cur, values)
+            params = list(values.values()) + [contract_id, g.user["id"]]
             cur.execute(sql, params)
             row = cur.fetchone()
     if not row:
@@ -691,7 +736,7 @@ def delete_contract(contract_id):
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """UPDATE public.contracts
+                """UPDATE gfc.contracts
                    SET is_deleted = TRUE, deleted_at = now()
                    WHERE id = %s AND user_id = %s AND is_deleted = FALSE""",
                 (contract_id, g.user["id"]),
@@ -708,7 +753,7 @@ def restore_contract(contract_id):
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """UPDATE public.contracts
+                """UPDATE gfc.contracts
                    SET is_deleted = FALSE, deleted_at = NULL
                    WHERE id = %s AND user_id = %s AND is_deleted = TRUE""",
                 (contract_id, g.user["id"]),
@@ -725,7 +770,7 @@ def permanently_delete_contract(contract_id):
     with db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """DELETE FROM public.contracts
+                """DELETE FROM gfc.contracts
                    WHERE id = %s AND user_id = %s AND is_deleted = TRUE""",
                 (contract_id, g.user["id"]),
             )

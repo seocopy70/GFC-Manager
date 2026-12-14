@@ -1,3 +1,5 @@
+-- [DB 통합 후 참고] 테이블은 mydb 데이터베이스의 gfc 스키마로 이전되었고(gfc.invites) 권한은 mydb 저장소의
+-- db/unify/02_unify.sql 이 부여합니다. 이미 적용된 환경에서는 다시 실행할 필요가 없습니다.
 -- 초대코드 테이블 (Oracle VM의 PostgreSQL에서 1회 실행)
 -- 실행 예: sudo -u postgres psql -d gfc_manager_db -f backend/invites.sql
 -- 코드 원문은 저장하지 않고 HMAC 해시만 저장합니다.

@@ -83,3 +83,12 @@
 - 안전장치: 관리자·본인 계정은 삭제 불가, 삭제할 계정의 이메일을 직접 입력해야 진행(서버에서도 검증), 로그인·Origin·CSRF 검증.
 - 삭제한 이메일은 다시 초대해서 가입시킬 수 있습니다.
 - DB 권한은 `backend/admin_delete_grants.sql` (DB 서버에서 1회 실행).
+
+## DB 통합: mydb(고객관리)와 한 데이터베이스 공유 (2026-12 준비, feature/unified-db)
+
+- **계약의 원본은 이 앱(`gfc.contracts`)** 이다. mydb 는 고객 화면에서 연결된 계약을 조회만 한다 (mydb 의 계약 입력 기능은 제거됨).
+- 두 앱은 Oracle DB VM 의 `mydb` 데이터베이스를 공유한다. 이 앱의 테이블은 `gfc` 스키마(`gfc.app_users`, `gfc.contracts` 등)이고, 코드의 SQL 은 `gfc.` 로 스키마를 명시한다.
+- 계약에 `customer_id`(mydb 고객 id)를 추가했다. 기존 `client`(계약자 이름 문자열)는 그대로 두며 화면 표시·검색은 계속 `client` 를 쓴다. `customer_id` 는 연결용이다.
+- 고객은 GFC 계정별 소유(`customers.owner_id`)이고, `/api/customers` 는 **내 소유 고객의 id·이름·전화·구분**만 돌려준다 (주민번호 등은 DB 권한상 읽을 수 없음). 계약 저장 시 서버가 `customer_id` 가 내 소유 고객인지 검증한다.
+- `customer_id` 를 안 보내거나 null 이면 연결 없이 저장된다. 고객 목록을 못 불러오는 상태여도 계약 입력은 계속 가능해야 한다.
+- 새 코드는 마이그레이션(`customer_id` 컬럼, `gfc` 스키마)이 **먼저** 적용되어 있어야 동작한다.

@@ -102,6 +102,7 @@ class ContractStore {
       terminationMonth: row.termination_month,
       productGroup: row.product_group,
       client: row.client,
+      customerId: row.customer_id ?? null,
       company: row.company,
       title: row.title,
       startDate: row.start_date,
@@ -119,6 +120,17 @@ class ContractStore {
   static async getContracts() {
     const result = await this.request('/contracts');
     return (result.contracts || []).map(row => this.mapFromDb(row));
+  }
+
+  // mydb 고객 목록 (계약자 선택·연결용). 연결 기능을 못 쓰는 환경이어도 계약 입력은 계속 가능해야 하므로 실패 시 빈 목록.
+  static async getCustomers() {
+    try {
+      const result = await this.request('/customers');
+      return result.customers || [];
+    } catch (error) {
+      console.warn('고객 목록을 불러오지 못했습니다:', error);
+      return [];
+    }
   }
 
   static async getRecentlyDeleted(limit = 10) {
@@ -1150,6 +1162,7 @@ class AppUI {
 
     this.contractForm.addEventListener('submit', (e) => this.handleFormSubmit(e));
     this.contractForm.addEventListener('input', () => this.updateSelfVerdictPanel());
+    document.getElementById('form-client').addEventListener('input', () => this.syncClientLink());
     this.contractForm.addEventListener('change', () => this.updateSelfVerdictPanel());
 
     this.formStatus.addEventListener('change', (e) => {
@@ -2336,8 +2349,67 @@ class AppUI {
     lucide.createIcons();
   }
 
+  // ---- 계약자 ↔ mydb 고객 연결 ----
+  customerLabel(c) {
+    return c.phone ? `${c.name} · ${c.phone}` : c.name;
+  }
+
+  async loadCustomers() {
+    this.customers = await ContractStore.getCustomers();
+    const list = document.getElementById('client-customers');
+    list.innerHTML = '';
+    this.customers.forEach(c => {
+      const option = document.createElement('option');
+      option.value = this.customerLabel(c);
+      list.appendChild(option);
+    });
+  }
+
+  // 사용자가 계약자명을 입력/선택할 때: 목록에서 고른 항목이거나 같은 이름이 1명뿐이면 자동 연결
+  syncClientLink() {
+    const input = document.getElementById('form-client');
+    const typed = input.value.trim();
+    const customers = this.customers || [];
+    let linked = customers.find(c => this.customerLabel(c) === typed) || null;
+    if (linked) {
+      input.value = linked.name;
+    } else {
+      const same = customers.filter(c => (c.name || '').trim().toLowerCase() === typed.toLowerCase());
+      if (same.length === 1) linked = same[0];
+      this.ambiguousCount = same.length > 1 ? same.length : 0;
+    }
+    document.getElementById('form-customerId').value = linked ? String(linked.id) : '';
+    this.updateClientHint();
+  }
+
+  updateClientHint() {
+    const hint = document.getElementById('client-link-hint');
+    const id = document.getElementById('form-customerId').value;
+    const typed = document.getElementById('form-client').value.trim();
+    const linked = id ? (this.customers || []).find(c => String(c.id) === id) : null;
+    if (linked) {
+      hint.textContent = '✔ 고객관리(mydb) 연결: ' + this.customerLabel(linked);
+      hint.className = 'mt-1 text-[11px] text-emerald-600 min-h-[1rem]';
+    } else if (id) {
+      hint.textContent = '✔ 고객관리(mydb)와 연결된 계약입니다';
+      hint.className = 'mt-1 text-[11px] text-emerald-600 min-h-[1rem]';
+    } else if (typed && this.ambiguousCount > 1) {
+      hint.textContent = '동명이인 ' + this.ambiguousCount + '명 — 목록에서 전화번호가 붙은 항목을 선택하세요';
+      hint.className = 'mt-1 text-[11px] text-amber-600 min-h-[1rem]';
+    } else if (typed && (this.customers || []).length > 0) {
+      hint.textContent = '고객관리에 없는 이름입니다 (연결 없이 저장됩니다)';
+      hint.className = 'mt-1 text-[11px] text-slate-400 min-h-[1rem]';
+    } else {
+      hint.textContent = '';
+    }
+  }
+
   openModal(contractId = null) {
     this.contractForm.reset();
+    this.ambiguousCount = 0;
+    document.getElementById('form-customerId').value = '';
+    this.updateClientHint();
+    this.loadCustomers().then(() => this.updateClientHint());
     this.promotionsContainer.innerHTML = '';
     document.getElementById('form-id').value = '';
     this.terminationWrapper.classList.add('hidden');
@@ -2365,6 +2437,8 @@ class AppUI {
 
         document.getElementById('form-productGroup').value = contract.productGroup || '건강/상해보험';
         document.getElementById('form-client').value = contract.client || '';
+        document.getElementById('form-customerId').value = contract.customerId ? String(contract.customerId) : '';
+        this.updateClientHint();
         document.getElementById('form-company').value = contract.company || '삼성생명';
         document.getElementById('form-title').value = contract.title || '';
         document.getElementById('form-startDate').value = contract.startDate || '';
@@ -2544,6 +2618,7 @@ class AppUI {
       terminationMonth: (status === '해지' || status === '실효') ? (Number(document.getElementById('form-terminationMonth').value) || 6) : 0,
       productGroup: document.getElementById('form-productGroup').value,
       client: document.getElementById('form-client').value.trim(),
+      customerId: document.getElementById('form-customerId').value ? Number(document.getElementById('form-customerId').value) : null,
       company: document.getElementById('form-company').value.trim(),
       title: document.getElementById('form-title').value.trim(),
       startDate: document.getElementById('form-startDate').value,
