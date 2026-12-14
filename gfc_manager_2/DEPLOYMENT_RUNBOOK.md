@@ -97,7 +97,7 @@ DB VM에서:
 
 ```bash
 cd ~/gfc-manager-2-deploy/gfc_manager_2/db
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d gfc_manager_db -f grant_auth_readonly.sql
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d gfc_manager_db < grant_auth_readonly.sql
 sudo -u postgres psql -X -d postgres
 ```
 
@@ -121,8 +121,8 @@ psql 대화형 화면에서:
 앱 VM(`10.0.0.58`)에서 실행한다. 기존 GFC 서비스 디렉터리와 파일을 덮어쓰지 않는다.
 
 ```bash
-sudo mkdir -p /opt
-sudo chown ubuntu:ubuntu /opt
+sudo mkdir -p /opt/gfc-manager-2
+sudo chown ubuntu:ubuntu /opt/gfc-manager-2
 cd /opt
 git clone --branch feature/gfc-manager-2.0 https://github.com/seocopy70/GFC-Manager.git gfc-manager-2
 cd /opt/gfc-manager-2/gfc_manager_2/backend
@@ -210,7 +210,7 @@ Caddy 변경이 원인이면 백업본을 복구하고 validate 후 reload한다
 
 ## 현재 준비 상태
 
-- PASS-CI: GitHub Actions에서 PostgreSQL 16 migration 및 API 통합 테스트 통과.
+- PASS-CI: GitHub Actions에서 PostgreSQL 16 migration 및 API 통합 테스트 통과 (최신 CI #31).
 - PASS-STATIC: migration 경로, DB/인증 역할 분리, 하위 경로 reverse proxy 구조 확인.
-- OPEN-ORACLE: 실제 Oracle VM 네트워크·pg_hba·권한·서비스·Caddy는 아직 적용/검증하지 않음.
+- PASS-DB-DEV: Oracle DB VM에 `gfc2_development_db` 및 CRM 3개 테이블 생성 확인 (2026-12-14).\n- OPEN-ORACLE: 앱 VM 네트워크·pg_hba·인증 읽기 권한·서비스·Caddy는 아직 적용/검증하지 않음.
 - NOT RUN: 운영 고객/계약 데이터 이관, 기존 앱 교체, 컷오버.
