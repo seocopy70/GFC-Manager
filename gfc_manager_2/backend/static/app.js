@@ -139,7 +139,8 @@ async function loadCustomFields(){
   $("#custom-field-list").innerHTML=fields.length?fields.map(f=>{
     const options=String(f.options||"").split("\n").filter(Boolean);
     let control="";
-    if(f.field_type==="select"||f.field_type==="multiselect")control='<select name="'+esc(f.id)+'"><option value="">선택</option>'+options.map(o=>'<option '+(f.field_value===o?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
+    if(f.field_type==="multiselect"){const selected=String(f.field_value||"").split(",");control='<select name="'+esc(f.id)+'" multiple>'+options.map(o=>'<option value="'+esc(o)+'" '+(selected.includes(o)?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';}
+    else if(f.field_type==="select")control='<select name="'+esc(f.id)+'"><option value="">선택</option>'+options.map(o=>'<option value="'+esc(o)+'" '+(f.field_value===o?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
     else if(f.field_type==="textarea")control='<textarea name="'+esc(f.id)+'" rows="2">'+esc(f.field_value||"")+'</textarea>';
     else if(f.field_type==="checkbox")control='<input type="checkbox" name="'+esc(f.id)+'" '+(f.field_value==="true"?'checked':'')+'>';
     else control='<input name="'+esc(f.id)+'" type="'+(f.field_type==="date"?"date":f.field_type==="number"?"number":"text")+'" value="'+esc(f.field_value||"")+'">';
@@ -147,7 +148,7 @@ async function loadCustomFields(){
   }).join(""):'<div class="empty">입력창에 표시할 사용자 정의 항목이 없습니다.</div>';
 }
 async function saveCustomFieldValues(e){
- e.preventDefault();const values={};$("#custom-field-list").querySelectorAll("input,select,textarea").forEach(el=>{values[el.name]=el.type==="checkbox"?String(el.checked):el.value;});
+ e.preventDefault();const values={};$("#custom-field-list").querySelectorAll("input,select,textarea").forEach(el=>{values[el.name]=el.type==="checkbox"?String(el.checked):el.multiple?[...el.selectedOptions].map(o=>o.value).join(","):el.value;});
  try{await api("api/customers/"+state.active.id+"/custom-field-values",{method:"PUT",body:{values}});await loadCustomFields();await loadCustomers();notice("추가 정보를 저장했습니다.","success");}catch(err){showError(err);}
 }
 async function loadConsultations(){
@@ -248,7 +249,7 @@ function renderSurrenderAnalysis(contracts){
 function renderCashflow(){
  const rows=state.cashflow||[];if(!rows.length){$("#cashflow-bars").innerHTML='<div class="empty">예측할 계약이 없습니다.</div>';return;}
  const max=Math.max(1,...rows.map(x=>Math.max(Math.abs(x.totalIncome||0),Math.abs(x.selfExpense||0),Math.abs(x.netProfit||0))));
- $("#cashflow-bars").innerHTML=rows.map(x=>{const income=state.flow==="self"?(x.selfIncome||0):(x.totalIncome||0);const expense=x.selfExpense||0;return '<div class="cashflow-month" title="'+esc(x.monthLabel)+' · 수입 '+money(income)+' · 지출 '+money(expense)+'"><div class="bar-pair"><i class="bar" style="height:'+Math.max(1,Math.abs(income)/max*100)+'%"></i><i class="bar expense" style="height:'+Math.max(1,Math.abs(expense)/max*100)+'%"></i></div><small>'+esc(x.monthLabel.slice(5))+'</small></div>';}).join("");
+ $("#cashflow-bars").innerHTML=rows.map(x=>{const income=state.flow==="self"?(x.selfIncome||0):(x.totalIncome||0);const expense=x.selfExpense||0;const net=x.netProfit||0;return '<div class="cashflow-month" title="'+esc(x.monthLabel)+' · 수입 '+money(income)+' · 지출 '+money(expense)+' · 순손익 '+money(net)+'"><div class="bar-pair"><i class="bar" style="height:'+Math.max(1,Math.abs(income)/max*100)+'%"></i><i class="bar expense" style="height:'+Math.max(1,Math.abs(expense)/max*100)+'%"></i><i class="bar net" style="height:'+Math.max(1,Math.abs(net)/max*100)+'%"></i></div><small>'+esc(x.monthLabel.slice(5))+'</small></div>';}).join("");
 }
 async function loadCustomFieldSettings(){
  try{const r=await api("api/custom-fields");const rows=r.custom_fields||[];$("#field-settings-list").innerHTML=rows.length?rows.map((f,i)=>'<div class="field-setting-row" data-field="'+esc(f.id)+'"><input class="field-name-edit" data-prop="field_name" value="'+esc(f.field_name)+'" aria-label="항목 이름"><label><input type="checkbox" data-prop="show_in_form" '+(f.show_in_form?'checked':'')+'> 입력창</label><label><input type="checkbox" data-prop="show_in_list" '+(f.show_in_list?'checked':'')+'> 목록</label><label><input type="checkbox" data-prop="is_visible" '+(f.is_visible?'checked':'')+'> 사용</label><span><button data-move="-1">↑</button> <button data-move="1">↓</button> <button data-delete-field>삭제</button></span></div>').join(""):'<div class="empty">사용자 정의 항목이 없습니다.</div>';}catch(e){$("#field-settings-list").innerHTML='<div class="empty">항목 설정을 불러오지 못했습니다. DB 마이그레이션 003 적용 여부를 확인하세요.</div>';}
