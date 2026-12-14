@@ -26,6 +26,20 @@ def db():
         conn.close()
 
 @contextmanager
+def gfc_data_db():
+    """Read-only connection to the canonical legacy GFC contract database."""
+    dsn = os.getenv("GFC2_GFC_DATABASE_URL", "")
+    if not dsn:
+        raise RuntimeError("GFC2_GFC_DATABASE_URL is required")
+    conn = psycopg2.connect(dsn, connect_timeout=5, application_name="gfc-manager-2-gfc-readonly")
+    conn.set_session(readonly=True, autocommit=True)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
 def auth_db():
     dsn = os.getenv("GFC2_AUTH_DATABASE_URL", "")
     if not dsn: raise RuntimeError("GFC2_AUTH_DATABASE_URL is required")
@@ -125,6 +139,36 @@ def create_app():
                 u=cur.fetchone()
         return jsonify(user=({"id":str(u["id"]),"username":u["username"],"email":u["email"]} if u else None),
                        csrfToken=(csrf(token) if u else None))
+
+    @app.get("/api/contracts")
+    @login_required()
+    def list_legacy_contracts():
+        """Read the canonical GFC contracts; never write to the legacy database."""
+        with gfc_data_db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""SELECT id,user_id,contract_type,status,termination_month,product_group,
+                    client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
+                    promotions,memo,is_deleted,created_at,deleted_at
+                    FROM public.contracts
+                    WHERE user_id=%s AND is_deleted=FALSE
+                    ORDER BY created_at DESC,id""", (g.user["id"],))
+                rows = cur.fetchall()
+        contracts = []
+        for row in rows:
+            item = dict(row)
+            for key in ("id", "user_id"):
+                if item.get(key) is not None:
+                    item[key] = str(item[key])
+            for key in ("premium", "tp", "surrender_value_16"):
+                if item.get(key) is not None:
+                    item[key] = float(item[key])
+            for key in ("start_date", "created_at", "deleted_at"):
+                if item.get(key) is not None and hasattr(item[key], "isoformat"):
+                    item[key] = item[key].isoformat()
+            item["promotions"] = item.get("promotions") or []
+            item["is_deleted"] = bool(item.get("is_deleted"))
+            contracts.append(item)
+        return jsonify(contracts=contracts, source="gfc_manager_db", access="read_only")
 
     @app.get("/api/customers")
     @login_required()
