@@ -139,7 +139,7 @@ async function loadCustomFields(){
   $("#custom-field-list").innerHTML=fields.length?fields.map(f=>{
     const options=String(f.options||"").split("\n").filter(Boolean);
     let control="";
-    if(f.field_type==="select")control='<select name="'+esc(f.id)+'"><option value="">선택</option>'+options.map(o=>'<option '+(f.field_value===o?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
+    if(f.field_type==="select"||f.field_type==="multiselect")control='<select name="'+esc(f.id)+'"><option value="">선택</option>'+options.map(o=>'<option '+(f.field_value===o?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
     else if(f.field_type==="textarea")control='<textarea name="'+esc(f.id)+'" rows="2">'+esc(f.field_value||"")+'</textarea>';
     else if(f.field_type==="checkbox")control='<input type="checkbox" name="'+esc(f.id)+'" '+(f.field_value==="true"?'checked':'')+'>';
     else control='<input name="'+esc(f.id)+'" type="'+(f.field_type==="date"?"date":f.field_type==="number"?"number":"text")+'" value="'+esc(f.field_value||"")+'">';
