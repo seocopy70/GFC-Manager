@@ -359,6 +359,137 @@ def create_app():
                 rows=cur.fetchall()
         return jsonify(custom_fields=[out(x) for x in rows])
 
+    
+    @app.get("/api/custom-fields")
+    @login_required()
+    def list_custom_fields():
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""SELECT id,field_name,field_type,options,sort_order,is_visible,
+                    show_in_form,show_in_list,created_at FROM crm.custom_fields
+                    WHERE owner_id=%s ORDER BY sort_order,created_at,field_name""",(g.user["id"],))
+                rows=cur.fetchall()
+        return jsonify(custom_fields=[out(x) for x in rows])
+
+    @app.post("/api/custom-fields")
+    @login_required(True)
+    def create_custom_field():
+        d=data(); name=str(d.get("field_name") or "").strip()
+        kind=str(d.get("field_type") or "text")
+        if not name or len(name)>200: return jsonify(error="항목 이름을 1~200자로 입력해주세요."),400
+        if kind not in ("text","number","date","select","multiselect","textarea","checkbox"):
+            return jsonify(error="지원하지 않는 항목 유형입니다."),400
+        options=d.get("options") or []
+        if not isinstance(options,list) or len(options)>100 or any(not isinstance(x,str) or len(x)>100 for x in options):
+            return jsonify(error="선택 항목 설정이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""INSERT INTO crm.custom_fields
+                    (owner_id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list)
+                    VALUES(%s,%s,%s,%s,COALESCE((SELECT MAX(sort_order)+1 FROM crm.custom_fields WHERE owner_id=%s),0),TRUE,%s,%s)
+                    RETURNING id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list""",
+                    (g.user["id"],name,kind,"\n".join(options),g.user["id"],bool(d.get("show_in_form",True)),bool(d.get("show_in_list",True))))
+                row=out(cur.fetchone())
+        return jsonify(custom_field=row),201
+
+    @app.patch("/api/custom-fields/<field_id>")
+    @login_required(True)
+    def update_custom_field(field_id):
+        fid=as_uuid(field_id); d=data()
+        if not fid: return jsonify(error="항목 ID 형식이 올바르지 않습니다."),400
+        allowed={"field_name","field_type","options","sort_order","is_visible","show_in_form","show_in_list"}
+        values={k:d[k] for k in allowed if k in d}
+        if not values: return jsonify(error="수정할 항목이 없습니다."),400
+        if "field_name" in values:
+            values["field_name"]=str(values["field_name"] or "").strip()
+            if not values["field_name"] or len(values["field_name"])>200: return jsonify(error="항목 이름을 확인해주세요."),400
+        if "field_type" in values and values["field_type"] not in ("text","number","date","select","multiselect","textarea","checkbox"):
+            return jsonify(error="지원하지 않는 항목 유형입니다."),400
+        if "options" in values:
+            if not isinstance(values["options"],list) or len(values["options"])>100: return jsonify(error="선택 항목 설정이 올바르지 않습니다."),400
+            values["options"]="\n".join(str(x)[:100] for x in values["options"])
+        if "sort_order" in values: values["sort_order"]=int(values["sort_order"])
+        cols=sorted(values); sets=", ".join(f"{k}=%s" for k in cols)
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(f"UPDATE crm.custom_fields SET {sets} WHERE id=%s AND owner_id=%s RETURNING id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list",
+                    (*[values[k] for k in cols],fid,g.user["id"]))
+                row=cur.fetchone()
+        if not row: return jsonify(error="항목을 찾을 수 없습니다."),404
+        return jsonify(custom_field=out(row))
+
+    @app.delete("/api/custom-fields/<field_id>")
+    @login_required(True)
+    def delete_custom_field(field_id):
+        fid=as_uuid(field_id)
+        if not fid: return jsonify(error="항목 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM crm.custom_fields WHERE id=%s AND owner_id=%s RETURNING id",(fid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="항목을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
+    @app.get("/api/customers/<customer_id>/custom-field-values")
+    @login_required()
+    def get_custom_field_values(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
+                cur.execute("""SELECT f.id,f.field_name,f.field_type,f.options,f.sort_order,
+                    f.is_visible,f.show_in_form,f.show_in_list,COALESCE(v.field_value,'') AS field_value
+                    FROM crm.custom_fields f LEFT JOIN crm.custom_field_values v
+                    ON v.field_id=f.id AND v.customer_id=%s AND v.owner_id=%s
+                    WHERE f.owner_id=%s ORDER BY f.sort_order,f.created_at,f.field_name""",
+                    (cid,g.user["id"],g.user["id"]))
+                rows=[out(x) for x in cur.fetchall()]
+        return jsonify(fields=rows)
+
+    @app.put("/api/customers/<customer_id>/custom-field-values")
+    @login_required(True)
+    def put_custom_field_values(customer_id):
+        cid=as_uuid(customer_id); d=data(); values=d.get("values")
+        if not cid or not isinstance(values,dict): return jsonify(error="요청 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
+                for key,value in values.items():
+                    fid=as_uuid(key)
+                    if not fid or not isinstance(value,(str,int,float,bool)) or len(str(value))>5000:
+                        return jsonify(error="항목 값 형식이 올바르지 않습니다."),400
+                    cur.execute("""INSERT INTO crm.custom_field_values(owner_id,customer_id,field_id,field_value)
+                        SELECT %s,%s,id,%s FROM crm.custom_fields WHERE id=%s AND owner_id=%s
+                        ON CONFLICT(customer_id,field_id) DO UPDATE SET field_value=EXCLUDED.field_value""",
+                        (g.user["id"],cid,str(value),fid,g.user["id"]))
+                    if cur.rowcount==0: return jsonify(error="접근할 수 없는 사용자 정의 항목입니다."),403
+        return jsonify(ok=True)
+
+    @app.get("/api/settings/financial-dashboard")
+    @login_required()
+    def get_financial_settings():
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""SELECT join_date,club_tier FROM crm.user_financial_settings WHERE owner_id=%s""",(g.user["id"],))
+                row=cur.fetchone()
+        return jsonify(settings=out(row) if row else {"join_date":"2025-01","club_tier":"club_350"})
+
+    @app.put("/api/settings/financial-dashboard")
+    @login_required(True)
+    def put_financial_settings():
+        d=data(); join_date=str(d.get("join_date") or "")
+        club=str(d.get("club_tier") or "club_350")
+        if not re.fullmatch(r"\\d{4}-(0[1-9]|1[0-2])",join_date): return jsonify(error="위촉 연월을 확인해주세요."),400
+        if club not in ("consultant","club_30","club_50","club_70","club_100","club_150","club_230","club_350"):
+            return jsonify(error="Club 등급을 확인해주세요."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO crm.user_financial_settings(owner_id,join_date,club_tier)
+                    VALUES(%s,%s,%s) ON CONFLICT(owner_id) DO UPDATE SET
+                    join_date=EXCLUDED.join_date,club_tier=EXCLUDED.club_tier,updated_at=now()""",
+                    (g.user["id"],join_date,club))
+        return jsonify(ok=True,settings={"join_date":join_date,"club_tier":club})
+
     return app
 
 app=create_app()
