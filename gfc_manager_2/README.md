@@ -1,52 +1,48 @@
 # GFC Manager 2.0 — 독립 통합앱
 
-이 디렉터리는 기존 GFC 앱과 분리된 통합앱 전용 구현 영역이다.
+기존 루트 앱 파일은 수정하지 않는다. 신규 구현은 이 디렉터리에서만 진행한다.
 
-## 격리 원칙
+## 구성
+- backend/app.py: 독립 고객·전화번호·상담 API
+- backend/tests/test_customers.py: 기본 DB 비의존 테스트
+- db/migrations/001_crm_baseline.sql: CRM 스키마
 
-- 기존 루트의 `backend/app.py`, `app.js`, `index.html`은 기존 GFC 앱 영역이다.
-- 2.0 신규 기능은 이 디렉터리 아래에서만 구현한다.
-- 기존 GFC 운영 브랜치, 운영 서비스, 운영 DB는 통합 완료 전까지 변경하지 않는다.
-- 이 앱은 별도 프로세스·환경변수·개발 DB로 실행한다.
-- 기존 GFC 계약 원본은 `gfc_manager_db.public.contracts`이며, mydb의 복제 계약 테이블을 두 번째 원본으로 이관하지 않는다.
-- 주민등록번호는 2.0에서 수집·입력·조회·저장·검색하지 않는다.
+## 데이터 원칙
+- crm.customers: 불변 UUID와 owner_id. 이름 UNIQUE 금지(동명이인 허용).
+- crm.customer_phones: 번호 이력. 가족 간 공유 허용, 고객별 현재 번호 중복 방지, 대표번호 최대 1개.
+- crm.consultations: 고객별 상담 이력.
+- 과거 번호 검색 및 중복 후보 안내. 자동 고객 병합 금지.
+- 주민등록번호는 수집·입력·조회·검색·저장하지 않음.
 
-## 현재 구조
+## 인증/권한
+기존 public.app_sessions / public.app_users 세션 검증. 쿠키 기본값 gfc_session.
+쓰기 요청은 GFC2_APP_ORIGIN 및 X-CSRF-Token 검증.
+모든 CRM API는 인증 사용자 owner_id로 범위 제한. 자식 테이블은 (customer_id,owner_id) 복합 FK 사용.
 
-```
-gfc_manager_2/
-  README.md
-  backend/
-    app.py
-    requirements.txt
-```
-
-## 개발 백엔드 실행
-
-별도 가상환경에서 실행한다.
-
+## 개발 실행
 ```bash
 cd gfc_manager_2/backend
-python -m venv .venv
-. .venv/bin/activate
+python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-GFC2_SECRET_KEY='development-only-change-this-key-32chars' flask --app app run
+export GFC2_SECRET_KEY='development-only-change-this-key-32chars'
+export GFC2_DATABASE_URL='postgresql://.../dedicated_development_db'
+export GFC2_APP_ORIGIN='http://localhost:5174'
+python -m unittest discover -s tests -v
+flask --app app run
 ```
+운영 DB URL을 사용하지 않는다. 개발 DB의 public.app_users와 세션 테이블 구조/권한을 확인한 뒤 migration을 적용한다.
 
-기본 실행은 DB에 연결하지 않는다. `/api/health`로 프로세스 상태만 확인한다. 실제 DB 연결·마이그레이션은 개발 DB의 스키마와 권한을 확인한 뒤 별도 구현한다.
+## API
+GET /api/customers?q= · POST /api/customers · GET /api/customers/duplicate-candidates?name=&phone=
+GET/PATCH /api/customers/{id} · POST /api/customers/{id}/phones
+POST /api/customers/{id}/phones/{phone_id}/end
+GET/POST /api/customers/{id}/consultations
+GET /api/auth/session · GET /api/health
 
-## 구현 순서
-
-1. 개발 DB 복제본에서 실제 스키마·제약조건을 확인하고 migration baseline 작성
-2. GFC 인증·사용자 소유권을 독립 모듈로 구성
-3. 고객 UUID, 연락처 이력, 상담 API 구현
-4. GFC 계약 API를 단일 원본에 연결
-5. 기존 수수료·프로모션·환수·수입예측 로직을 화면/계산 테스트와 함께 통합
-6. 기존 앱과 병행 검증 후 별도 승인으로 전환
-
-## 상태
-
-- **PASS-REPO:** 기존 GFC API와 분리된 2.0 전용 경로 생성
-- **PASS-REPO:** 독립 Flask 진입점 및 헬스체크 생성
-- **OPEN-DB:** 개발 DB 연결 및 스키마 검증 전
-- **NOT RUN:** 운영 DB 변경, 운영 배포, 컷오버
+## 검증 상태
+- PASS-REPO: 독립 CRM API, migration, 기본 테스트, 문서 생성
+- PASS-STATIC: API 쿼리 owner 범위 적용 및 하위 데이터 복합 FK
+- OPEN-DB: 개발 DB migration과 실제 세션 호환성 미검증
+- OPEN-TEST: Python/PostgreSQL 실행 테스트 미실행
+- NOT RUN: 운영 DB 변경, 이관, 배포, 컷오버
+고객 데이터 이관은 별도 allowlist 추출·개인정보 정제 절차로 수행한다. 계약 원본은 gfc_manager_db.public.contracts 하나만 유지.
