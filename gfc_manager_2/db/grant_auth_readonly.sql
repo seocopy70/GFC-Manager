@@ -8,6 +8,7 @@ BEGIN
   END IF;
 END
 $role$;
+ALTER ROLE gfc2_auth_ro LOGIN;
 
 GRANT CONNECT ON DATABASE gfc_manager_db TO gfc2_auth_ro;
 GRANT USAGE ON SCHEMA public TO gfc2_auth_ro;
