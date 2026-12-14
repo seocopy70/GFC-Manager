@@ -7,6 +7,7 @@
   <title>GFC Manager 2.0</title>
   <script defer src="assets/js/financial-engine.js"></script>
   <link rel="stylesheet" href="assets/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script defer src="assets/app.js"></script>
 </head>
 <body>
@@ -29,39 +30,55 @@
       
       <section id="dashboard-view" class="dashboard-view">
         <div class="dashboard-controls content-card">
-          <label>위촉 연월 <input type="month" id="join-date" value="2025-01"></label>
-          <label>Club 등급 <select id="club-tier">
-            <option value="consultant">일반 컨설턴트</option><option value="club_30">30만 Club</option>
-            <option value="club_50">50만 Club</option><option value="club_70">70만 Club</option>
-            <option value="club_100">100만 Club</option><option value="club_150">150만 Club</option>
-            <option value="club_230">명인 Club</option><option value="club_350" selected>프레스티지 명인</option>
-          </select></label>
-          <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
-          <span id="dashboard-source" class="form-hint">계약 원본 읽기 전용 · 계산 결과는 검증 중</span>
+          <div class="planner-settings">
+            <label>위촉 연월 <input type="month" id="join-date" value="2025-01"></label>
+            <label>Club 등급 <select id="club-tier">
+              <option value="consultant">일반 컨설턴트</option><option value="club_30">30만 Club</option>
+              <option value="club_50">50만 Club</option><option value="club_70">70만 Club</option>
+              <option value="club_100">100만 Club</option><option value="club_150">150만 Club</option>
+              <option value="club_230">명인 Club</option><option value="club_350" selected>프레스티지 명인</option>
+            </select></label>
+            <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
+          </div>
+          <span id="dashboard-source" class="form-hint">기존 GFC 계약 원본 읽기 전용 · 계산 결과는 원본과 대조 중</span>
         </div>
-        <div class="dashboard-grid">
+
+        <section class="dashboard-primary-grid">
           <div class="dashboard-kpis">
             <article class="dashboard-kpi"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></article>
-            <article class="dashboard-kpi"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong></article>
-            <article class="dashboard-kpi"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong></article>
-            <article class="dashboard-kpi"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong></article>
+            <article class="dashboard-kpi"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong><small>공제 후 실수입 기준</small></article>
+            <article class="dashboard-kpi"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong><small>자기계약 유지 보험료</small></article>
+            <article class="dashboard-kpi"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong><small>수입 − 자기계약 보험료</small></article>
           </div>
           <article class="content-card dashboard-chart-card">
-            <div class="section-head"><div><h2>현금흐름 예측</h2><p>기존 GFC 계산 엔진 기반 · 월별 추정치</p></div>
-              <div class="dashboard-chart-controls"><button class="chart-range active" data-range="12">12개월</button><button class="chart-range" data-range="24">24개월</button><button class="chart-range" data-range="36">36개월</button></div>
+            <div class="section-head"><div><h2>월별 수입·지출 현금흐름</h2><p>실제 과거 실적과 향후 예상 흐름 · 기존 GFC 계산 엔진</p></div>
+              <label class="compact-select">예측 기간 <select id="chart-range"><option value="12">향후 12개월</option><option value="24" selected>향후 24개월</option><option value="36">향후 36개월</option></select></label>
             </div>
-            <div class="flow-tabs"><button class="flow-tab active" data-flow="all">전체 현금흐름</button><button class="flow-tab" data-flow="self">자기계약 전용 흐름</button></div>
-            <div id="cashflow-bars" class="cashflow-bars"><div class="empty">계약 데이터를 불러오는 중입니다.</div></div>
-            <div class="chart-legend"><span>수입</span><span>지출</span><span>순손익</span></div>
+            <div class="flow-tabs"><button class="flow-tab active" id="tab-all-flow" data-flow="all">전체 현금흐름</button><button class="flow-tab" id="tab-self-flow" data-flow="self">자기계약 전용 흐름</button></div>
+            <div class="dashboard-canvas"><canvas id="cashflowChart"></canvas></div>
           </article>
-        </div>
-        <div class="dashboard-lower">
-          <article class="content-card"><div class="section-head"><div><h2>자기계약 안전선</h2><p>최근 최대 6개월과 향후 6개월의 평균 수입 대비 지출</p></div></div>
-            <strong class="safety-value" id="dash-safety">—</strong><p id="dash-safety-note" class="form-hint">계약 데이터를 불러오는 중입니다.</p></article>
-          <article class="content-card"><div class="section-head"><div><h2>16회차 해지 손익 분석</h2><p>자기계약별 15회차까지 수입·보험료와 16회차 해지환급금 기준</p></div></div>
-            <div class="table-wrap"><table><thead><tr><th>계약</th><th>누적 순수입</th><th>15회 보험료</th><th>16회 환급금</th><th>예상 손익</th></tr></thead><tbody id="surrender-analysis-rows"><tr><td colspan="5" class="empty">분석 결과를 불러오는 중입니다.</td></tr></tbody></table></div>
-            <p id="dash-integrity" class="form-hint">기존 GFC 원본 계약 DB를 읽기 전용으로 사용합니다. 운영 데이터는 수정하지 않습니다.</p></article>
-        </div>
+        </section>
+
+        <section class="dashboard-secondary-grid">
+          <article class="content-card safety-card">
+            <div class="section-head"><div><h2 id="safety-ratio-label">자기계약 안전선</h2><p>최근 최대 6개월과 향후 6개월의 평균 수입 대비 자기계약 보험료 지출 비중</p></div>
+              <div class="safety-result"><strong id="safety-ratio-value">—</strong><span id="safety-ratio-badge" class="tag">계산 중</span></div>
+            </div>
+            <div class="safety-meter"><div id="safety-ratio-bar"></div></div>
+            <p id="safety-threshold-note" class="form-hint">신인·경력 위촉 기간에 따라 안전/주의/위험 기준을 다르게 적용합니다.</p>
+            <div class="safety-recommendation">
+              <label>신규 자기계약 예상 월 보험료 <input id="safety-new-premium" inputmode="numeric" placeholder="예: 200,000"></label>
+              <p id="safety-recommendation">예상 월 보험료를 입력하면 추가 가능 범위를 계산합니다.</p>
+            </div>
+            <div class="section-head trend-head"><h3>향후 자기계약 지출 비율 추이</h3><label class="compact-select"><select id="safety-chart-range"><option value="12">12개월</option><option value="24" selected>24개월</option></select></label></div>
+            <div class="dashboard-safety-canvas"><canvas id="safetyRatioChart"></canvas></div>
+          </article>
+          <article class="content-card surrender-card">
+            <div class="section-head"><div><h2>자기계약 16회차 해지 손익</h2><p>15회차까지 수입·보험료와 16회차 환급금 기준</p></div></div>
+            <div id="self-contract-analysis" class="self-analysis-list"><div class="empty">분석 결과를 불러오는 중입니다.</div></div>
+            <p id="dash-integrity" class="form-hint">기존 GFC 원본 계약 DB는 읽기 전용입니다.</p>
+          </article>
+        </section>
       </section>
       <section class="toolbar" id="customers-toolbar" hidden>
         <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
