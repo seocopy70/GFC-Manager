@@ -15,13 +15,13 @@ from psycopg2.extras import RealDictCursor, execute_values
 
 NAMESPACE = uuid.UUID("7f3d3e4e-2b0a-4c5f-a8a0-3dbdf9a2f4a1")
 SOURCE = "mydb"
-RRN_PATTERN = re.compile(r"(?<!\\d)(?:[0-9]{6})[- ]?[1-4][0-9]{6}(?!\\d)")
+RRN_PATTERN = re.compile(r"(?<!\d)(?:[0-9]{6})[- ]?[1-4][0-9]{6}(?!\d)")
 
 def stable_id(table, source_id):
     return str(uuid.uuid5(NAMESPACE, f"{SOURCE}:{table}:{source_id}"))
 
 def norm_phone(value):
-    return re.sub(r"\\D", "", str(value or ""))
+    return re.sub(r"\D", "", str(value or ""))
 
 def safe_text(value, label):
     value = value or ""
