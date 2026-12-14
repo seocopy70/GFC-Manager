@@ -60,8 +60,13 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
                     hashlib.sha256(TOKEN1.encode()).hexdigest(), USER1,
                     hashlib.sha256(TOKEN2.encode()).hexdigest(), USER2,
                 ))
-                migration = Path(__file__).resolve().parents[2] / "db/migrations/001_crm_baseline.sql"
-                cur.execute(migration.read_text(encoding="utf-8"))
+                migration_dir = Path(__file__).resolve().parents[2] / "db/migrations"
+                for migration_name in (
+                    "001_crm_baseline.sql",
+                    "002_preserve_mydb_customer_data.sql",
+                    "003_custom_fields_and_financial_settings.sql",
+                ):
+                    cur.execute((migration_dir / migration_name).read_text(encoding="utf-8"))
         finally:
             conn.close()
 
@@ -153,6 +158,89 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         ).get_json()["candidates"]
         self.assertEqual(len(candidates), 1)
         self.assertEqual(candidates[0]["match_reason"], "historical_phone")
+
+
+    def test_custom_field_crud_values_and_display_controls(self):
+        customer = self.create_customer()
+        created = self.client.post(
+            "/api/custom-fields",
+            json={
+                "field_name": "상담등급",
+                "field_type": "select",
+                "options": ["A", "B"],
+                "show_in_form": True,
+                "show_in_list": True,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(created.status_code, 201, created.get_data(as_text=True))
+        field = created.get_json()["custom_field"]
+        self.assertTrue(field["show_in_form"])
+        self.assertTrue(field["show_in_list"])
+
+        saved = self.client.put(
+            f"/api/customers/{customer['id']}/custom-field-values",
+            json={"values": {field["id"]: "A"}},
+            headers=self.headers,
+        )
+        self.assertEqual(saved.status_code, 200, saved.get_data(as_text=True))
+
+        detail = self.client.get(
+            f"/api/customers/{customer['id']}/custom-field-values"
+        ).get_json()["fields"]
+        self.assertEqual(next(x for x in detail if x["id"] == field["id"])["field_value"], "A")
+
+        listed = self.client.get("/api/custom-field-list-values").get_json()
+        self.assertIn(field["id"], [x["id"] for x in listed["fields"]])
+        self.assertEqual(next(x for x in listed["values"] if x["field_id"] == field["id"])["field_value"], "A")
+
+        renamed = self.client.patch(
+            f"/api/custom-fields/{field['id']}",
+            json={"field_name": "상담유형", "show_in_form": False, "show_in_list": False, "sort_order": 5},
+            headers=self.headers,
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.get_data(as_text=True))
+        self.assertEqual(renamed.get_json()["custom_field"]["field_name"], "상담유형")
+        self.assertFalse(renamed.get_json()["custom_field"]["show_in_form"])
+        self.assertFalse(renamed.get_json()["custom_field"]["show_in_list"])
+        self.assertNotIn(field["id"], [x["id"] for x in self.client.get("/api/custom-field-list-values").get_json()["fields"]])
+
+        deleted = self.client.delete(
+            f"/api/custom-fields/{field['id']}",
+            headers=self.headers,
+        )
+        self.assertEqual(deleted.status_code, 200, deleted.get_data(as_text=True))
+
+    def test_financial_dashboard_settings_are_per_owner(self):
+        response = self.client.get("/api/settings/financial-dashboard")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["settings"]["join_date"], "2025-01")
+
+        saved = self.client.put(
+            "/api/settings/financial-dashboard",
+            json={"join_date": "2020-07", "club_tier": "club_150"},
+            headers=self.headers,
+        )
+        self.assertEqual(saved.status_code, 200, saved.get_data(as_text=True))
+        self.assertEqual(saved.get_json()["settings"]["club_tier"], "club_150")
+
+        other = self.make_client(TOKEN2)
+        self.assertEqual(other.get("/api/settings/financial-dashboard").get_json()["settings"]["join_date"], "2025-01")
+
+        invalid = self.client.put(
+            "/api/settings/financial-dashboard",
+            json={"join_date": "2020-13", "club_tier": "club_150"},
+            headers=self.headers,
+        )
+        self.assertEqual(invalid.status_code, 400)
+
+    def test_custom_field_api_rejects_resident_registration_number_label(self):
+        response = self.client.post(
+            "/api/custom-fields",
+            json={"field_name": "주민등록번호", "field_type": "text"},
+            headers=self.headers,
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_duplicate_name_and_historical_phone_are_distinguished(self):
         customer = self.create_customer(name="동일 이름", phone="010-5555-1111")
