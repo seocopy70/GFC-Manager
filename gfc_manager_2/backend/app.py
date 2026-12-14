@@ -2,7 +2,7 @@
 import os, re, hmac, hashlib
 from contextlib import contextmanager
 from functools import wraps
-from uuid import UUID
+from uuid import UUID, uuid4
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask import Flask, g, jsonify, request, send_from_directory
@@ -388,10 +388,10 @@ def create_app():
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""INSERT INTO crm.custom_fields
-                    (owner_id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list)
-                    VALUES(%s,%s,%s,%s,COALESCE((SELECT MAX(sort_order)+1 FROM crm.custom_fields WHERE owner_id=%s),0),TRUE,%s,%s)
+                    (id,owner_id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list)
+                    VALUES(%s,%s,%s,%s,%s,COALESCE((SELECT MAX(sort_order)+1 FROM crm.custom_fields WHERE owner_id=%s),0),TRUE,%s,%s)
                     RETURNING id,field_name,field_type,options,sort_order,is_visible,show_in_form,show_in_list""",
-                    (g.user["id"],name,kind,"\n".join(options),g.user["id"],bool(d.get("show_in_form",True)),bool(d.get("show_in_list",True))))
+                    (str(uuid4()),g.user["id"],name,kind,"\n".join(options),g.user["id"],bool(d.get("show_in_form",True)),bool(d.get("show_in_list",True))))
                 row=out(cur.fetchone())
         return jsonify(custom_field=row),201
 
