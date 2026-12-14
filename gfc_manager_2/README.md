@@ -79,7 +79,7 @@ node --check static/app.js
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, DB bootstrap, systemd/Caddy 템플릿, CI workflow 반영
 - PASS-STATIC: API owner 범위, 하위 데이터 복합 FK, 상대경로 배포, 인증 연결 READ ONLY 설정 확인
-- OPEN-CI: 새 CI workflow 실행 결과 대기
+- PASS-CI: GitHub Actions #8 성공 — Python 단위 테스트, JavaScript 문법, bootstrap shell 문법, PostgreSQL 16 migration 2회 적용 및 핵심 인덱스 확인
 - OPEN-TEST: 로컬 Python/브라우저 실행 테스트 미실행
 - OPEN-DB: 개발 DB migration·세션 호환성 미검증
 - NOT RUN: 운영 DB 권한 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
