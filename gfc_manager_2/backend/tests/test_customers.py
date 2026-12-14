@@ -38,6 +38,51 @@ def fake_auth_db():
     yield FakeConnection()
 
 
+class FakeGfcCursor:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, query, params=None):
+        self.query = query
+        self.params = params
+
+    def fetchall(self):
+        return [{
+            "id": "contract-1",
+            "user_id": "cb424ef9-225d-427f-9641-2ec67e0db939",
+            "contract_type": "진성계약",
+            "status": "정상유지",
+            "termination_month": 0,
+            "product_group": "건강/상해보험",
+            "client": "테스트 고객",
+            "company": "삼성생명",
+            "title": "테스트 상품",
+            "start_date": None,
+            "premium": 100000,
+            "payment_years": 20,
+            "tp": 0,
+            "surrender_value_16": 0,
+            "promotions": [],
+            "memo": "",
+            "is_deleted": False,
+            "created_at": None,
+            "deleted_at": None,
+        }]
+
+
+class FakeGfcConnection:
+    def cursor(self, *args, **kwargs):
+        return FakeGfcCursor()
+
+
+@contextmanager
+def fake_gfc_data_db():
+    yield FakeGfcConnection()
+
+
 class CustomerApiTests(unittest.TestCase):
     def setUp(self):
         self.client = create_app().test_client()
@@ -60,6 +105,26 @@ class CustomerApiTests(unittest.TestCase):
         body = response.get_data(as_text=True)
         response.close()
         self.assertIn("loadCustomers", body)
+
+    def test_contract_route_requires_login(self):
+        self.assertEqual(self.client.get("/api/contracts").status_code, 401)
+
+    def test_contract_route_reads_only_current_users_contracts(self):
+        self.client.set_cookie("gfc_session", "test-session-token")
+        with patch.object(crm_app, "auth_db", fake_auth_db), patch.object(
+            crm_app, "gfc_data_db", fake_gfc_data_db
+        ):
+            response = self.client.get("/api/contracts")
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["source"], "gfc_manager_db")
+        self.assertEqual(payload["access"], "read_only")
+        self.assertEqual(len(payload["contracts"]), 1)
+        self.assertEqual(
+            payload["contracts"][0]["user_id"],
+            "cb424ef9-225d-427f-9641-2ec67e0db939",
+        )
+        self.assertEqual(payload["contracts"][0]["premium"], 100000.0)
 
     def test_customer_routes_require_login(self):
         self.assertEqual(self.client.get("/api/customers").status_code, 401)
