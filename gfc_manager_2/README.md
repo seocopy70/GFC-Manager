@@ -24,7 +24,8 @@
 ## 인증/권한
 기존 public.app_sessions / public.app_users 세션을 별도 인증 DB 연결로 검증한다. 쿠키 기본값은 gfc_session.
 GFC2_SECRET_KEY는 기존 GFC 백엔드의 SECRET_KEY와 정확히 같아야 기존 세션의 CSRF 토큰과 일치한다. GFC2_APP_ORIGIN은 scheme+host만 지정한다(경로 제외). 쓰기 요청은 Origin 및 X-CSRF-Token을 검증한다.
-- GFC2_AUTH_DATABASE_URL: 기존 gfc_manager_db의 전용 읽기 전용 계정. 애플리케이션은 이 연결을 PostgreSQL READ ONLY로 설정한다.
+- GFC2_AUTH_DATABASE_URL: 기존 gfc_manager_db의 세션 검증 전용 읽기 계정.
+- GFC2_GFC_DATABASE_URL: 기존 gfc_manager_db의 계약 표시 전용 읽기 계정(gfc2_data_ro). 계약 원본 public.contracts만 명시적 컬럼 allowlist로 조회하며 연결은 PostgreSQL READ ONLY로 설정한다.
 - GFC2_DATABASE_URL: 새 gfc2_development_db의 gfc2_dev 계정. CRM 업무 데이터 읽기/쓰기는 이 DB에서만 수행한다.
 두 DB를 분리하므로 기존 운영 DB의 고객·계약 데이터나 테이블은 건드리지 않는다.
 
@@ -70,6 +71,7 @@ node --check static/app.js
 
 ## API
 - GET /api/auth/session, GET /api/health
+- GET /api/contracts: 기존 GFC 계약 원본의 로그인 사용자 소유 계약을 읽기 전용 조회
 - GET /api/customers?q=, POST /api/customers
 - GET /api/customers/duplicate-candidates?name=&phone=
 - GET/PATCH /api/customers/{id}
@@ -86,3 +88,11 @@ node --check static/app.js
 - OPEN-ORACLE: 배포 명령서 작성 완료. 실제 Oracle VM 네트워크·pg_hba·권한·서비스·Caddy는 아직 적용/검증하지 않음
 - NOT RUN: 운영 DB 권한 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
 고객 데이터 이관은 별도 allowlist 추출·개인정보 정제 절차로 수행한다.
+
+
+## 기존 GFC 계약 연결 상태
+- PASS-REPO: 별도 `GFC2_GFC_DATABASE_URL` 읽기 전용 연결과 `GET /api/contracts` 구현
+- PASS-REPO: 계약 조회 전용 DB 역할 SQL(`db/grant_gfc_data_readonly.sql`) 추가
+- OPEN-ORACLE: 운영 DB에 `gfc2_data_ro` 역할을 실제 생성하고 앱 VM env를 설정하기 전
+- OPEN-TEST: Oracle 운영 DB에 대한 실제 계약 조회는 아직 검증하지 않음
+- 보존 원칙: 계약 데이터는 `gfc_manager_db.public.contracts`만 원본으로 사용하며 mydb의 `gfc.contracts`는 조회/이관 원본으로 사용하지 않음
