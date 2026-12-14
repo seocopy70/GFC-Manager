@@ -5,7 +5,7 @@ from functools import wraps
 from uuid import UUID
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 COOKIE = os.getenv("GFC2_SESSION_COOKIE", "gfc_session")
@@ -78,7 +78,7 @@ def owns(cur,cid):
 def create_app():
     secret=os.getenv("GFC2_SECRET_KEY","")
     if len(secret)<32: raise RuntimeError("GFC2_SECRET_KEY must contain at least 32 characters")
-    app=Flask(__name__)
+    app=Flask(__name__, static_folder="static", static_url_path="/assets")
     app.config.update(SECRET_KEY=secret,MAX_CONTENT_LENGTH=1024*1024)
     app.wsgi_app=ProxyFix(app.wsgi_app,x_for=1,x_proto=1,x_host=1)
 
@@ -88,6 +88,10 @@ def create_app():
             r.headers["Cache-Control"]="no-store"; r.headers["Pragma"]="no-cache"
         r.headers.update({"X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"same-origin"})
         return r
+
+    @app.get("/")
+    def frontend():
+        return send_from_directory(app.static_folder, "index.html")
 
     @app.get("/api/health")
     def health(): return jsonify(status="ok",application="gfc-manager-2.0",database="not_checked")
