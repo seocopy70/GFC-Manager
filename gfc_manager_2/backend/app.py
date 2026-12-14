@@ -30,6 +30,7 @@ def auth_db():
     dsn = os.getenv("GFC2_AUTH_DATABASE_URL", "")
     if not dsn: raise RuntimeError("GFC2_AUTH_DATABASE_URL is required")
     conn = psycopg2.connect(dsn, connect_timeout=5, application_name="gfc-manager-2-auth-readonly")
+    conn.set_session(readonly=True, autocommit=True)
     try:
         yield conn
     finally:
