@@ -106,6 +106,16 @@ class CustomerApiTests(unittest.TestCase):
         response.close()
         self.assertIn("loadCustomers", body)
 
+
+    def test_dashboard_preserves_original_gfc_sections(self):
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('id="kpi-total-count"', html)
+        self.assertIn('id="cashflowChart"', html)
+        self.assertIn('id="safetyRatioChart"', html)
+        self.assertIn('id="self-contract-analysis"', html)
+        self.assertIn('id="chart-range"', html)
+        self.assertIn('id="safety-new-premium"', html)
+
     def test_contract_route_requires_login(self):
         self.assertEqual(self.client.get("/api/contracts").status_code, 401)
 
