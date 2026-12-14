@@ -3,7 +3,7 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS crm;
 CREATE TABLE IF NOT EXISTS crm.customers (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
- owner_id UUID NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
+ owner_id UUID NOT NULL,
  name VARCHAR(200) NOT NULL, email VARCHAR(320), address TEXT, category VARCHAR(100), source VARCHAR(100),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), deleted_at TIMESTAMPTZ
 );
