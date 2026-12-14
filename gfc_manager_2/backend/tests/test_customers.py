@@ -50,12 +50,16 @@ class CustomerApiTests(unittest.TestCase):
     def test_frontend_is_served(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("GFC Manager 2.0", response.get_data(as_text=True))
+        body = response.get_data(as_text=True)
+        response.close()
+        self.assertIn("GFC Manager 2.0", body)
 
     def test_static_assets_are_served(self):
         response = self.client.get("/assets/app.js")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("loadCustomers", response.get_data(as_text=True))
+        body = response.get_data(as_text=True)
+        response.close()
+        self.assertIn("loadCustomers", body)
 
     def test_customer_routes_require_login(self):
         self.assertEqual(self.client.get("/api/customers").status_code, 401)
