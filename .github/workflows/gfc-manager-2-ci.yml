@@ -60,3 +60,11 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name IN ('customers','customer_phones','consultations')")" = "3"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM pg_indexes WHERE schemaname='crm' AND indexname IN ('uq_crm_phone_current_per_customer','uq_crm_phone_primary_per_customer')")" = "2"
+      - name: PostgreSQL-backed CRM integration tests
+        working-directory: gfc_manager_2/backend
+        env:
+          GFC2_TEST_DATABASE_URL: postgresql://postgres:ci-password@127.0.0.1:5432/gfc2_ci
+          GFC2_SECRET_KEY: integration-ci-secret-key-longer-than-32-characters
+          GFC2_APP_ORIGIN: https://gfc2-test.example
+        run: python -m unittest tests/test_postgres_integration.py -v
+
