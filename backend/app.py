@@ -45,6 +45,14 @@ LOGIN_MAX_ATTEMPTS = 8
 attempts = defaultdict(deque)
 attempts_lock = threading.Lock()
 
+# Keep API responses limited to known contract fields; do not expose future
+# database columns accidentally through SELECT *.
+CONTRACT_SELECT_COLUMNS = """
+    id, user_id, contract_type, status, termination_month, product_group,
+    client, company, title, start_date, premium, payment_years, tp,
+    surrender_value_16, promotions, memo, is_deleted, created_at, deleted_at
+"""
+
 CONTRACT_FIELDS = {
     "contractType": "contract_type",
     "status": "status",
@@ -617,7 +625,7 @@ def get_contracts():
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                """SELECT * FROM public.contracts
+                f"""SELECT {CONTRACT_SELECT_COLUMNS} FROM public.contracts
                    WHERE user_id = %s AND is_deleted = FALSE
                    ORDER BY created_at DESC, id""",
                 (g.user["id"],),
@@ -636,7 +644,7 @@ def get_recently_deleted():
     with db_connection() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
-                """SELECT * FROM public.contracts
+                f"""SELECT {CONTRACT_SELECT_COLUMNS} FROM public.contracts
                    WHERE user_id = %s AND is_deleted = TRUE
                    ORDER BY deleted_at DESC NULLS LAST, created_at DESC
                    LIMIT %s""",
