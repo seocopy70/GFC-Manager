@@ -1,0 +1,5 @@
+# Insert INSIDE the existing GFC site block; do not replace the site's current handlers.
+redir /gfc2 /gfc2/ 308
+handle_path /gfc2/* {
+    reverse_proxy 127.0.0.1:8003
+}
