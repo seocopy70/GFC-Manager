@@ -116,11 +116,11 @@ def create_app():
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
                   WHERE c.owner_id=%s AND c.deleted_at IS NULL AND
-                    (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR EXISTS
+                    (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
                     (SELECT 1 FROM crm.customer_phones ph WHERE ph.customer_id=c.id AND ph.owner_id=c.owner_id
-                     AND ph.phone_normalized LIKE %s))
+                     AND ph.phone_normalized LIKE %s)))
                   ORDER BY c.updated_at DESC LIMIT 200""",
-                  (g.user["id"],q,f"%{q}%",f"%{q}%",f"%{digits(q)}%"))
+                  (g.user["id"],q,f"%{q}%",f"%{q}%",digits(q),f"%{digits(q)}%"))
                 rows=cur.fetchall()
         return jsonify(customers=[out(x) for x in rows])
 
