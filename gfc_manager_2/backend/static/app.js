@@ -76,7 +76,7 @@ async function submitCustomer(force=false){
       state.candidates=result.candidates||[];
       if(state.candidates.length){
         state.pendingCustomer=payload;
-        $("#confirm-candidates").innerHTML=state.candidates.map(c=>`<div class="candidate"><div><strong>${esc(c.name)}</strong><small>${esc((c.phones||[]).join(" · ")||"전화번호 미등록")}</small></div><span class="tag">${({name_and_current_phone:"이름+현재 번호",name_only:"이름 일치",current_phone_only:"현재 번호 일치",historical_phone:"과거 번호 일치"}[c.match_reason]||"일치 후보")}</span></div>`).join("");
+        $("#confirm-candidates").innerHTML=state.candidates.map(c=>`<div class="candidate"><div><strong>${esc(c.name)}</strong><small>${esc((c.phones||[]).join(" · ")||"전화번호 미등록")}</small></div><span class="tag">${({name_and_current_phone:"이름+현재 번호",name_and_historical_phone:"이름+과거 번호",name_only:"이름 일치",current_phone_only:"현재 번호 일치",historical_phone:"과거 번호 일치"}[c.match_reason]||"일치 후보")}</span></div>`).join("");
         close("customer-dialog"); open("confirm-dialog"); return;
       }
     }
