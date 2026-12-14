@@ -53,6 +53,8 @@ jobs:
         run: |
           node --check gfc_manager_2/backend/static/app.js
           bash -n gfc_manager_2/db/bootstrap_dev_db.sh
+          test -f gfc_manager_2/db/migrations/001_crm_baseline.sql
+          grep -F 'MIGRATION="${SCRIPT_DIR}/migrations/001_crm_baseline.sql"' gfc_manager_2/db/bootstrap_dev_db.sh
       - name: Apply isolated CRM migration
         run: |
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
