@@ -116,6 +116,35 @@ psql 대화형 화면에서:
 
 앱의 인증 DB 연결도 PostgreSQL READ ONLY 모드로 동작한다. `password_hash`, 계약, 고객, 프로필 등은 권한에 포함하지 않는다.
 
+## C2. 기존 GFC DB — 계약 조회 전용 권한
+
+기존 GFC 계약 원본 `gfc_manager_db.public.contracts`를 GFC2에서 읽기 전용으로 조회하기 위한 별도 역할이다. 기존 세션 검증 역할 `gfc2_auth_ro`와 분리한다.
+
+DB VM에서 아래 SQL을 실행한다.
+
+```bash
+cd ~/gfc-manager-2-deploy/gfc_manager_2/db
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d gfc_manager_db < grant_gfc_data_readonly.sql
+sudo -u postgres psql -X -d postgres
+```
+
+psql 안에서 별도 강한 비밀번호를 설정한다.
+
+```text
+\\password gfc2_data_ro
+\\q
+```
+
+이 역할은 `public.contracts`의 명시된 계약 표시 컬럼만 SELECT 할 수 있다. INSERT/UPDATE/DELETE, 다른 테이블 조회 권한은 부여하지 않는다. 애플리케이션 연결도 READ ONLY로 고정한다.
+
+권한 확인:
+
+```bash
+sudo -u postgres psql -X -P pager=off -d gfc_manager_db -c "SELECT has_table_privilege('gfc2_data_ro','public.contracts','SELECT') AS table_select, has_column_privilege('gfc2_data_ro','public.contracts','premium','SELECT') AS premium_select, has_column_privilege('gfc2_data_ro','public.contracts','user_id','SELECT') AS user_id_select, has_table_privilege('gfc2_data_ro','public.contracts','INSERT') AS insert_allowed, has_table_privilege('gfc2_data_ro','public.contracts','UPDATE') AS update_allowed;"
+```
+
+주의: 컬럼 단위 SELECT 권한이므로 `table_select`가 false여도 정상일 수 있다. `premium_select`와 `user_id_select`는 true, INSERT/UPDATE는 false여야 한다.
+
 ## D. 앱 VM — 앱 설치
 
 앱 VM(`10.0.0.58`)에서 실행한다. 기존 GFC 서비스 디렉터리와 파일을 덮어쓰지 않는다.
@@ -147,6 +176,7 @@ GFC2_SECRET_KEY=<기존 GFC의 SECRET_KEY와 정확히 같은 값>
 GFC2_SESSION_COOKIE=gfc_session
 GFC2_APP_ORIGIN=https://<기존 GFC 도메인>
 GFC2_AUTH_DATABASE_URL=postgresql://gfc2_auth_ro:<인코딩된_비밀번호>@10.0.0.50:5432/gfc_manager_db
+GFC2_GFC_DATABASE_URL=postgresql://gfc2_data_ro:<인코딩된_비밀번호>@10.0.0.50:5432/gfc_manager_db
 GFC2_DATABASE_URL=postgresql://gfc2_dev:<인코딩된_비밀번호>@10.0.0.50:5432/gfc2_development_db
 ```
 
