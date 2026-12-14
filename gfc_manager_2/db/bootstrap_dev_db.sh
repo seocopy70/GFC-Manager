@@ -15,16 +15,15 @@ if sudo -u postgres psql -X -Atqc "SELECT 1 FROM pg_database WHERE datname='$DB_
   exit 2
 fi
 
-sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d postgres <<SQL
-DO \$role\$
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+DO $role$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ROLE') THEN
-    CREATE ROLE $DB_ROLE LOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gfc2_dev') THEN
+    CREATE ROLE gfc2_dev LOGIN;
   END IF;
 END
-\$role\$;
+$role$;
 SQL
-
 echo "Set a strong, unique password for $DB_ROLE (not the legacy DB password)."
 sudo -u postgres psql -X -d postgres -c "\\password $DB_ROLE"
 sudo -u postgres createdb --owner="$DB_ROLE" "$DB_NAME"
