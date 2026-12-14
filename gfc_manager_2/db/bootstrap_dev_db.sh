@@ -26,7 +26,9 @@ $role$;
 ALTER ROLE gfc2_dev LOGIN;
 SQL
 echo "Set a strong, unique password for $DB_ROLE (not the legacy DB password)."
-sudo -u postgres psql -X -d postgres -c "\\password $DB_ROLE"
+echo "At the postgres=# prompt, enter: \\password $DB_ROLE"
+echo "Enter the password twice, then enter: \\q"
+sudo -u postgres psql -X -d postgres
 sudo -u postgres createdb --owner="$DB_ROLE" "$DB_NAME"
 sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" -f "$MIGRATION"
 sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d "$DB_NAME" <<SQL
