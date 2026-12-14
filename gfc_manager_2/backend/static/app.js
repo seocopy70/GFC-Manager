@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[] };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -221,35 +221,95 @@ async function saveDashboardSettings(){
  try{const r=await api("api/settings/financial-dashboard",{method:"PUT",body:{join_date:$("#join-date").value,club_tier:$("#club-tier").value}});state.joinDate=r.settings.join_date;state.clubTier=r.settings.club_tier;await loadDashboard();notice("수지관리 설정을 저장했습니다.","success");}catch(e){showError(e);}
 }
 async function loadDashboard(){
- const contracts=(state.contracts||[]).map(mapContract);state.joinDate=$("#join-date")?.value||state.joinDate;state.clubTier=$("#club-tier")?.value||state.clubTier;
- const self=contracts.filter(c=>c.contractType==="자기계약"), genuine=contracts.filter(c=>c.contractType==="진성계약");
- $("#dash-contract-count").textContent=contracts.length+"건";$("#dash-contract-split").textContent="진성 "+genuine.length+"건 · 자기 "+self.length+"건";
+ const contracts=(state.contracts||[]).map(mapContract);
+ state.joinDate=$("#join-date")?.value||state.joinDate;
+ state.clubTier=$("#club-tier")?.value||state.clubTier;
+ state.horizon=Number($("#chart-range")?.value||state.horizon||24);
+ const self=contracts.filter(c=>c.contractType==="자기계약");
+ const genuine=contracts.filter(c=>c.contractType==="진성계약");
+ $("#dash-contract-count").textContent=contracts.length+"건";
+ $("#dash-contract-split").textContent="진성 "+genuine.length+"건 · 자기 "+self.length+"건";
  if(!window.GfcAdvancedEngine){$("#dash-integrity").textContent="계산 엔진을 불러오지 못했습니다.";return;}
  try{
-  const start=new Date();const base=new Date(start.getFullYear(),start.getMonth(),1);
-  const all=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,state.horizon,state.joinDate,state.clubTier,false,base);
-  const onlySelf=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,state.horizon,state.joinDate,state.clubTier,true,base);
-  state.cashflow=state.flow==="self"?onlySelf:all;
-  const current=all[0]||{realIncome:0,selfIncome:0,selfExpense:0,netProfit:0};
-  $("#dash-income").textContent=money(current.totalIncome);$("#dash-expense").textContent=money(current.selfExpense);$("#dash-net").textContent=money(current.netProfit);
+  const now=new Date(),currentMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  const baseDate=GfcAdvancedEngine.getEarliestRelevantMonth(contracts,state.joinDate);
+  const pastMonths=Math.max(0,GfcAdvancedEngine.monthDiff(currentMonth,baseDate));
+  const totalHorizon=pastMonths+state.horizon;
+  state.allCashflow=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,totalHorizon,state.joinDate,state.clubTier,false,baseDate);
+  state.selfCashflow=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,totalHorizon,state.joinDate,state.clubTier,true,baseDate);
+  const current=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,1,state.joinDate,state.clubTier,false,currentMonth)[0]||{totalIncome:0,selfExpense:0,netProfit:0};
+  $("#dash-income").textContent=money(current.totalIncome);
+  $("#dash-expense").textContent=money(current.selfExpense);
+  $("#dash-net").textContent=money(current.netProfit);
   const safety=GfcAdvancedEngine.calculateTrailingSafetySnapshot(contracts,state.joinDate,state.clubTier);
-  $("#dash-safety").textContent=(safety.ratio*100).toFixed(1)+"%";
-  const status=safety.ratio<=safety.safeThreshold?"안전":safety.ratio<=safety.cautionThreshold?"주의":"위험";
-  $("#dash-safety-note").textContent=status+" · 기준 "+(safety.safeThreshold*100)+"% / "+(safety.cautionThreshold*100)+"% · 평균 수입 "+money(safety.avgIncome)+" · 평균 지출 "+money(safety.avgExpense);
-  $("#dash-integrity").textContent="계약 "+contracts.length+"건 계산 완료. 기존 GFC 계산 엔진을 이식했으며, 원본 앱과의 수치 대조는 아직 미완료입니다.";
-  renderCashflow();renderSurrenderAnalysis(contracts);
- }catch(e){console.error(e);$("#dash-integrity").textContent="계산 오류: "+(e.message||e);$("#cashflow-bars").innerHTML='<div class="empty">계산 결과를 만들지 못했습니다.</div>';}
+  renderSafety(safety,contracts);
+  renderCashflow();
+  renderSurrenderAnalysis(contracts);
+  $("#dash-integrity").textContent="계약 "+contracts.length+"건 · 과거 "+pastMonths+"개월 및 향후 "+state.horizon+"개월 계산 완료. 기존 GFC 계산 엔진을 이식했으며 원본 실데이터 대조는 별도 검증 중입니다.";
+ }catch(e){
+  console.error(e);
+  $("#dash-integrity").textContent="계산 오류: "+(e.message||e);
+  if(state.cashflowChart){state.cashflowChart.destroy();state.cashflowChart=null;}
+ }
+}
+function renderSafety(safety,contracts){
+ const ratioPct=safety.ratio*100;
+ const status=safety.ratio<=safety.safeThreshold?"안전":safety.ratio<=safety.cautionThreshold?"주의":"위험";
+ $("#safety-ratio-label").textContent="자기계약 안전선 ("+(safety.isSenior?"경력":"신인")+" 기준 · 위촉 "+safety.tenureMonths+"개월차)";
+ $("#safety-ratio-value").textContent=ratioPct.toFixed(1)+"%";
+ $("#safety-ratio-badge").textContent=status;
+ $("#safety-ratio-badge").className="tag safety-"+status;
+ $("#safety-ratio-bar").style.width=Math.min(100,ratioPct)+"%";
+ $("#safety-threshold-note").textContent="안전 "+(safety.safeThreshold*100)+"% 이하 · 주의 "+(safety.safeThreshold*100)+"~"+(safety.cautionThreshold*100)+"% · 위험 "+(safety.cautionThreshold*100)+"% 초과. 평균 수입 "+money(safety.avgIncome)+" / 평균 자기계약 지출 "+money(safety.avgExpense);
+ updateSafetyRecommendation(safety);
+ renderSafetyChart(contracts,safety.safeThreshold,safety.cautionThreshold);
+}
+function updateSafetyRecommendation(safety){
+ const premium=Number(String($("#safety-new-premium").value||"").replace(/[^0-9]/g,""))||0;
+ const headroom=Math.max(0,safety.avgIncome*safety.cautionThreshold-safety.avgExpense);
+ if(!premium){$("#safety-recommendation").textContent="현재 위험선까지의 월 보험료 여유: "+money(headroom)+". 신규 월 보험료를 입력하면 추가 가능 건수를 계산합니다.";return;}
+ const count=Math.floor(headroom/premium);
+ $("#safety-recommendation").textContent=count>0?"현재 추정 기준 월 "+money(premium)+" 계약은 위험선까지 최대 "+count+"건 범위입니다. 여유액 "+money(headroom)+" (참고용 추정치).":"현재 추정 기준으로는 위험선까지 추가 여유가 없습니다. 현재 여유액 "+money(headroom)+" (참고용 추정치).";
+}
+function renderSafetyChart(contracts,safeThreshold,cautionThreshold){
+ const canvas=$("#safetyRatioChart");if(!canvas||typeof Chart==="undefined")return;
+ const horizon=Number($("#safety-chart-range").value)||24;
+ const aggregated=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,horizon,state.joinDate,state.clubTier,false,new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const labels=aggregated.map(x=>x.monthLabel);
+ const ratios=aggregated.map(x=>{const income=Math.max(0,x.totalIncome||0),expense=Math.max(0,x.selfExpense||0);return Math.round((income>0?expense/income:expense>0?1:0)*1000)/10;});
+ if(state.safetyChart)state.safetyChart.destroy();
+ state.safetyChart=new Chart(canvas.getContext("2d"),{type:"line",data:{labels,datasets:[
+  {label:"자기계약 지출 비율 (%)",data:ratios,borderColor:"#4f46e5",backgroundColor:"rgba(79,70,229,.08)",borderWidth:2,pointRadius:2,fill:true,tension:.3},
+  {label:"안전 기준 ("+(safeThreshold*100)+"%)",data:labels.map(()=>safeThreshold*100),borderColor:"#f59e0b",borderWidth:1,borderDash:[4,4],pointRadius:0},
+  {label:"위험 기준 ("+(cautionThreshold*100)+"%)",data:labels.map(()=>cautionThreshold*100),borderColor:"#e11d48",borderWidth:1,borderDash:[4,4],pointRadius:0}
+ ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"top",labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:item=>item.dataset.label+": "+item.formattedValue+"%"}}},scales:{x:{ticks:{font:{size:9},maxRotation:0,autoSkip:true}},y:{beginAtZero:true,ticks:{font:{size:9},callback:v=>v+"%"}}}}});
 }
 function renderSurrenderAnalysis(contracts){
  const self=contracts.filter(c=>c.contractType==="자기계약");
- if(!self.length){$("#surrender-analysis-rows").innerHTML='<tr><td colspan="5" class="empty">분석할 자기계약이 없습니다.</td></tr>';return;}
+ if(!self.length){$("#self-contract-analysis").innerHTML='<div class="empty">등록된 자기계약이 없습니다.</div>';return;}
  const rows=self.map(c=>({c,a:GfcAdvancedEngine.evaluateSelfContractDecision(c,contracts,state.joinDate,state.clubTier)})).filter(x=>x.a);
- $("#surrender-analysis-rows").innerHTML=rows.length?rows.map(({c,a})=>'<tr><td>'+esc(c.client||c.title||"계약")+'</td><td>'+money(a.totalIncomeNet)+'</td><td>'+money(a.totalExpense15)+'</td><td>'+money(a.surrender16)+'</td><td><strong class="'+(a.netProfitAt16>=0?"profit-positive":"profit-negative")+'">'+money(a.netProfitAt16)+'</strong></td></tr>').join(""):'<tr><td colspan="5" class="empty">분석 가능한 계약이 없습니다. 계약 시작일·보험료·TP를 확인하세요.</td></tr>';
+ $("#self-contract-analysis").innerHTML=rows.length?rows.map(({c,a})=>'<details class="self-analysis-item"><summary><span>'+esc(c.title||c.client||"자기계약")+'</span><strong class="'+(a.netProfitAt16>=0?"profit-positive":"profit-negative")+'">'+(a.netProfitAt16>=0?"+":"")+money(a.netProfitAt16)+'</strong></summary><div class="self-analysis-detail"><div><span>15회차까지 순수입</span><b>'+money(a.totalIncomeNet)+'</b></div><div><span>15회차 보험료 지출</span><b>'+money(a.totalExpense15)+'</b></div><div><span>16회차 해지환급금</span><b>'+money(a.surrender16)+'</b></div><div><span>TP 보너스 귀속분</span><b>'+money(a.tpBonusDiff)+'</b></div><div><span>보너스·프로모션 환수</span><b>'+money((a.healthBonusClawback||0)+(a.generalPromoClawback||0))+'</b></div></div></details>').join(""):'<div class="empty">계약 시작일·보험료·TP 정보가 있는 자기계약이 없습니다.</div>';
 }
 function renderCashflow(){
- const rows=state.cashflow||[];if(!rows.length){$("#cashflow-bars").innerHTML='<div class="empty">예측할 계약이 없습니다.</div>';return;}
- const max=Math.max(1,...rows.map(x=>Math.max(Math.abs(x.totalIncome||0),Math.abs(x.selfExpense||0),Math.abs(x.netProfit||0))));
- $("#cashflow-bars").innerHTML=rows.map(x=>{const income=state.flow==="self"?(x.selfIncome||0):(x.totalIncome||0);const expense=x.selfExpense||0;const net=x.netProfit||0;return '<div class="cashflow-month" title="'+esc(x.monthLabel)+' · 수입 '+money(income)+' · 지출 '+money(expense)+' · 순손익 '+money(net)+'"><div class="bar-pair"><i class="bar" style="height:'+Math.max(1,Math.abs(income)/max*100)+'%"></i><i class="bar expense" style="height:'+Math.max(1,Math.abs(expense)/max*100)+'%"></i><i class="bar net" style="height:'+Math.max(1,Math.abs(net)/max*100)+'%"></i></div><small>'+esc(x.monthLabel.slice(5))+'</small></div>';}).join("");
+ const rows=state.flow==="self"?state.selfCashflow:state.allCashflow;
+ state.cashflow=rows||[];
+ const canvas=$("#cashflowChart");
+ if(!canvas)return;
+ if(typeof Chart==="undefined"){canvas.parentElement.innerHTML='<div class="empty">차트 라이브러리를 불러오지 못했습니다. 금액 계산 엔진은 준비되어 있습니다.</div>';return;}
+ if(!rows?.length){if(state.cashflowChart){state.cashflowChart.destroy();state.cashflowChart=null;}return;}
+ const labels=rows.map(x=>x.monthLabel);
+ const datasets=state.flow==="self"?[
+  {label:"자기계약 수입 (공제후)",data:rows.map(x=>x.selfIncome||0),backgroundColor:"#3b82f6",borderRadius:4,stack:"income"},
+  {label:"자기계약 보험료 지출",data:rows.map(x=>x.selfExpense||0),backgroundColor:"#f43f5e",borderRadius:4,stack:"expense"},
+  {label:"자기계약 월 순손익",data:rows.map(x=>x.netProfit||0),type:"line",borderColor:"#0f172a",borderWidth:2,pointRadius:1,fill:false,tension:.3}
+ ]:[
+  {label:"진성 + 성과보너스 + 프로모션 수입 (공제후)",data:rows.map(x=>x.realIncome||0),backgroundColor:"#059669",borderRadius:4,stack:"income"},
+  {label:"자기계약 수입 (공제후)",data:rows.map(x=>x.selfIncome||0),backgroundColor:"#3b82f6",borderRadius:4,stack:"income"},
+  {label:"자기계약 보험료 지출",data:rows.map(x=>x.selfExpense||0),backgroundColor:"#f43f5e",borderRadius:4,stack:"expense"},
+  {label:"월 최종 순손익",data:rows.map(x=>x.netProfit||0),type:"line",borderColor:"#0f172a",borderWidth:2,pointRadius:1,fill:false,tension:.3}
+ ];
+ if(state.cashflowChart)state.cashflowChart.destroy();
+ state.cashflowChart=new Chart(canvas.getContext("2d"),{type:"bar",data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:item=>(item.dataset.label||"")+": "+Number(item.raw||0).toLocaleString("ko-KR")+"원"}}},scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:0,autoSkip:true}},y:{ticks:{font:{size:10},callback:v=>(v/10000).toLocaleString("ko-KR")+"만"}}}}});
 }
 async function loadCustomFieldSettings(){
  try{const r=await api("api/custom-fields");const rows=r.custom_fields||[];$("#field-settings-list").innerHTML=rows.length?rows.map((f,i)=>'<div class="field-setting-row" data-field="'+esc(f.id)+'"><input class="field-name-edit" data-prop="field_name" value="'+esc(f.field_name)+'" aria-label="항목 이름"><label><input type="checkbox" data-prop="show_in_form" '+(f.show_in_form?'checked':'')+'> 입력창</label><label><input type="checkbox" data-prop="show_in_list" '+(f.show_in_list?'checked':'')+'> 목록</label><label><input type="checkbox" data-prop="is_visible" '+(f.is_visible?'checked':'')+'> 사용</label><span><button data-move="-1">↑</button> <button data-move="1">↓</button> <button data-delete-field>삭제</button></span></div>').join(""):'<div class="empty">사용자 정의 항목이 없습니다.</div>';}catch(e){$("#field-settings-list").innerHTML='<div class="empty">항목 설정을 불러오지 못했습니다. DB 마이그레이션 003 적용 여부를 확인하세요.</div>';}
@@ -271,9 +331,12 @@ function switchView(view){
 document.addEventListener("click",e=>{
  const nav=e.target.closest("[data-view]");if(nav){switchView(nav.dataset.view);return;}
  const move=e.target.closest("[data-move], [data-delete-field]");if(move){changeCustomField(move);return;}
- const range=e.target.closest("[data-range]");if(range){state.horizon=Number(range.dataset.range);$$("[data-range]").forEach(x=>x.classList.toggle("active",x===range));loadDashboard();return;}
- const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$("[data-flow]").forEach(x=>x.classList.toggle("active",x===flow));loadDashboard();return;}
+ 
+ const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$("[data-flow]").forEach(x=>x.classList.toggle("active",x===flow));renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
+$("#chart-range").addEventListener("change",loadDashboard);
+$("#safety-chart-range").addEventListener("change",()=>{const contracts=(state.contracts||[]).map(mapContract);const t=GfcAdvancedEngine.getSafetyThresholds(state.joinDate);renderSafetyChart(contracts,t.safeThreshold,t.cautionThreshold);});
+$("#safety-new-premium").addEventListener("input",()=>{const contracts=(state.contracts||[]).map(mapContract);const safety=GfcAdvancedEngine.calculateTrailingSafetySnapshot(contracts,state.joinDate,state.clubTier);updateSafetyRecommendation(safety);});
 $("#new-field-form").addEventListener("submit",createCustomField);
 $("#field-settings-list").addEventListener("change",e=>{if(e.target.dataset.prop)changeCustomField(e.target);});
