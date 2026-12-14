@@ -167,9 +167,13 @@ def create_app():
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT c.id,c.name,c.email,c.updated_at,
                   array_remove(array_agg(DISTINCT p.phone_number),NULL) AS phones,
-                  CASE WHEN lower(c.name)=lower(%s) AND EXISTS(SELECT 1 FROM crm.customer_phones x
-                    WHERE x.customer_id=c.id AND x.owner_id=c.owner_id AND x.phone_normalized=%s AND x.valid_to IS NULL)
-                    THEN 'name_and_current_phone'
+                  CASE
+                    WHEN lower(c.name)=lower(%s) AND EXISTS(SELECT 1 FROM crm.customer_phones x
+                      WHERE x.customer_id=c.id AND x.owner_id=c.owner_id AND x.phone_normalized=%s AND x.valid_to IS NULL)
+                      THEN 'name_and_current_phone'
+                    WHEN lower(c.name)=lower(%s) AND EXISTS(SELECT 1 FROM crm.customer_phones x
+                      WHERE x.customer_id=c.id AND x.owner_id=c.owner_id AND x.phone_normalized=%s AND x.valid_to IS NOT NULL)
+                      THEN 'name_and_historical_phone'
                     WHEN lower(c.name)=lower(%s) THEN 'name_only'
                     WHEN EXISTS(SELECT 1 FROM crm.customer_phones x WHERE x.customer_id=c.id AND x.owner_id=c.owner_id
                       AND x.phone_normalized=%s AND x.valid_to IS NULL) THEN 'current_phone_only'
@@ -179,7 +183,7 @@ def create_app():
                     ((%s<>'' AND lower(c.name)=lower(%s)) OR (%s<>'' AND EXISTS(SELECT 1 FROM crm.customer_phones x
                     WHERE x.customer_id=c.id AND x.owner_id=c.owner_id AND x.phone_normalized=%s)))
                   GROUP BY c.id ORDER BY c.updated_at DESC LIMIT 30""",
-                  (name,phone,name,phone,g.user["id"],name,name,phone,phone))
+                  (name,phone,name,phone,name,phone,g.user["id"],name,name,phone,phone))
                 rows=cur.fetchall()
         return jsonify(candidates=[out(x) for x in rows])
 
