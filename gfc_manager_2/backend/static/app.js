@@ -82,7 +82,11 @@ async function submitCustomer(force=false){
     }
     await api("api/customers",{method:"POST",body:payload});
     close("confirm-dialog"); close("customer-dialog"); resetCustomerForm();
-    notice("고객을 등록했습니다.","success"); await loadCustomers();
+    // 등록 직후에는 검색 조건을 초기화해 방금 등록한 고객이 전체 목록에 보이게 한다.
+    clearTimeout(state.searchTimer);
+    $("#search").value="";
+    await loadCustomers();
+    notice("고객을 등록했습니다.","success");
   } catch(e){ showError(e); }
   finally { $("#save-customer").disabled=false; }
 }
