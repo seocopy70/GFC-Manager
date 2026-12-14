@@ -32,9 +32,9 @@ CREATE INDEX IF NOT EXISTS ix_crm_consultations_customer_date ON crm.consultatio
 -- Grant CRM runtime access only if the role exists.
 DO $
 BEGIN
- IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gfc_app') THEN
-  EXECUTE 'GRANT USAGE ON SCHEMA crm TO gfc_app';
-  EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA crm TO gfc_app';
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gfc2_dev') THEN
+  EXECUTE 'GRANT USAGE ON SCHEMA crm TO gfc2_dev';
+  EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA crm TO gfc2_dev';
  END IF;
 END $;
 COMMIT;
