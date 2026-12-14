@@ -15,5 +15,5 @@ GRANT USAGE ON SCHEMA public TO gfc2_auth_ro;
 -- Only columns used by the session validator; no password_hash or unrelated profile data.
 REVOKE ALL ON TABLE public.app_users FROM gfc2_auth_ro;
 REVOKE ALL ON TABLE public.app_sessions FROM gfc2_auth_ro;
-GRANT SELECT (id, username, email) ON TABLE public.app_users TO gfc2_auth_ro;
+GRANT SELECT (id, username, email, is_active) ON TABLE public.app_users TO gfc2_auth_ro;
 GRANT SELECT (token_hash, user_id, revoked_at, expires_at) ON TABLE public.app_sessions TO gfc2_auth_ro;
