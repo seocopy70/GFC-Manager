@@ -24,9 +24,11 @@
 - 기존 GFC 로그인 세션을 사용하며 별도 로그인·회원가입은 아직 구현하지 않음.
 
 ## 인증/권한
-기존 public.app_sessions / public.app_users 세션을 검증한다. 쿠키 기본값은 gfc_session.
+기존 public.app_sessions / public.app_users 세션을 별도 인증 DB 연결로 검증한다. 쿠키 기본값은 gfc_session.
 중요: GFC2_SECRET_KEY는 기존 GFC 백엔드의 SECRET_KEY와 **동일한 값**이어야 기존 로그인 세션에서 발급한 CSRF 토큰과 일치한다. GFC2_APP_ORIGIN은 서비스의 scheme+host만 지정한다(경로 제외). 쓰기 요청은 Origin 및 X-CSRF-Token을 검증한다.
-GFC2_DATABASE_URL은 CRM 스키마와 기존 public.app_users/app_sessions가 함께 존재하는 통합 개발 DB를 가리켜야 한다. 운영 DB에 연결하지 않는다.
+- GFC2_AUTH_DATABASE_URL: 기존 GFC 운영 DB를 가리키되, public.app_sessions와 public.app_users에 SELECT만 가능한 전용 읽기 전용 계정 사용. 인증 확인 외 UPDATE/INSERT/DELETE는 수행하지 않는다.
+- GFC2_DATABASE_URL: crm 스키마가 생성될 별도 개발 DB. CRM 업무 데이터 읽기/쓰기는 이 DB에서만 수행한다.
+두 DB를 분리하므로 기존 운영 DB의 고객·계약 데이터나 테이블을 변경하지 않고 로그인 세션만 읽어 확인한다.
 
 ## 같은 도메인 하위 경로로 시험 배치
 기존 GFC 앱과 /api 경로가 충돌하지 않도록 별도 하위 경로로 제공한다. 예를 들어 Caddy에서 다음과 같이 설정한다.
@@ -45,12 +47,13 @@ cd gfc_manager_2/backend
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 export GFC2_SECRET_KEY='<기존 GFC SECRET_KEY와 동일한 값>'
-export GFC2_DATABASE_URL='postgresql://.../dedicated_development_db'
+export GFC2_AUTH_DATABASE_URL='postgresql://readonly_user:...@.../gfc_manager_db'
+export GFC2_DATABASE_URL='postgresql://gfc2_dev:...@.../gfc2_development_db'
 export GFC2_APP_ORIGIN='https://기존-GFC-도메인'
 gunicorn --bind 127.0.0.1:8003 app:app
 python -m unittest discover -s tests -v
 ```
-개발 DB에 기존 app_users/app_sessions 구조가 있는지 확인한 뒤 migration을 적용한다. migration은 crm 스키마만 생성하며 기존 테이블을 변경하지 않는다.
+인증 DB 계정은 public.app_users와 public.app_sessions에 SELECT 권한만 있어야 한다. CRM migration은 별도 개발 DB에만 적용한다. CRM DB에는 기존 auth 테이블이 필요하지 않으며 migration은 crm 스키마만 생성한다.
 
 ## API
 - GET /api/auth/session, GET /api/health
@@ -63,7 +66,7 @@ python -m unittest discover -s tests -v
 
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, migration, 기본 테스트, 문서 반영
-- PASS-STATIC: API의 owner 범위, 하위 데이터 복합 FK, 상대경로 배포 구조 확인
+- PASS-STATIC: API의 owner 범위, 하위 데이터 복합 FK, 상대경로 배포 구조 및 인증/업무 DB 분리 구조 확인
 - OPEN-TEST: Python/브라우저 실행 테스트 미실행
 - OPEN-DB: 개발 DB migration·세션 호환성 미검증
 - NOT RUN: 운영 DB 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
