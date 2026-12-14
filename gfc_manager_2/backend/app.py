@@ -62,7 +62,7 @@ def out(row):
     d = dict(row)
     for k,v in d.items():
         if hasattr(v,"isoformat"): d[k]=v.isoformat()
-        elif k in ("id","owner_id") and v is not None: d[k]=str(v)
+        elif isinstance(v,UUID): d[k]=str(v)
     return d
 def data():
     x=request.get_json(silent=True)
@@ -376,6 +376,9 @@ def create_app():
     def create_custom_field():
         d=data(); name=str(d.get("field_name") or "").strip()
         kind=str(d.get("field_type") or "text")
+        normalized_name=re.sub(r"[^a-z0-9가-힣]","",name.lower())
+        if "주민등록번호" in normalized_name or "rrn" in normalized_name or "residentregistration" in normalized_name:
+            return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
         if not name or len(name)>200: return jsonify(error="항목 이름을 1~200자로 입력해주세요."),400
         if kind not in ("text","number","date","select","multiselect","textarea","checkbox"):
             return jsonify(error="지원하지 않는 항목 유형입니다."),400
@@ -402,6 +405,9 @@ def create_app():
         if not values: return jsonify(error="수정할 항목이 없습니다."),400
         if "field_name" in values:
             values["field_name"]=str(values["field_name"] or "").strip()
+            normalized_name=re.sub(r"[^a-z0-9가-힣]","",values["field_name"].lower())
+            if "주민등록번호" in normalized_name or "rrn" in normalized_name or "residentregistration" in normalized_name:
+                return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
             if not values["field_name"] or len(values["field_name"])>200: return jsonify(error="항목 이름을 확인해주세요."),400
         if "field_type" in values and values["field_type"] not in ("text","number","date","select","multiselect","textarea","checkbox"):
             return jsonify(error="지원하지 않는 항목 유형입니다."),400
