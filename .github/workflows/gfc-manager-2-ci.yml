@@ -63,7 +63,6 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
-          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/002_preserve_mydb_customer_data.sql
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/003_custom_fields_and_financial_settings.sql
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name IN ('customers','customer_phones','consultations')")" = "3"
