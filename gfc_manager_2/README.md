@@ -66,7 +66,7 @@ python -m unittest discover -s tests -v
 
 ## 검증 상태
 - PASS-REPO: 독립 CRM API, 반응형 고객 관리 UI, migration, 기본 테스트, 문서 반영
-- PASS-STATIC: API의 owner 범위, 하위 데이터 복합 FK, 상대경로 배포 구조 및 인증/업무 DB 분리 구조 확인
+- PASS-STATIC: Flask API와 화면의 경로·HTTP 메서드·요청/응답 필드 대조, 기존 GFC 세션 쿠키·SHA-256 세션 해시·HMAC-SHA256 CSRF 방식 대조, owner 범위·하위 데이터 복합 FK·상대경로 배포 구조 확인. 정적 점검 중 발견한 프론트엔드 오류(clearNotice의 단일 요소 조회 후 forEach 호출)는 수정 완료
 - OPEN-TEST: Python/브라우저 실행 테스트 미실행
 - OPEN-DB: 개발 DB migration·세션 호환성 미검증
 - NOT RUN: 운영 DB 변경, 고객/계약 데이터 이관, Caddy 설정, 배포, 컷오버
