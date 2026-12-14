@@ -23,6 +23,7 @@ BEGIN
   END IF;
 END
 $role$;
+ALTER ROLE gfc2_dev LOGIN;
 SQL
 echo "Set a strong, unique password for $DB_ROLE (not the legacy DB password)."
 sudo -u postgres psql -X -d postgres -c "\\password $DB_ROLE"
