@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -36,7 +36,22 @@ async function init(){
     $("#user-name").textContent=session.user.username || session.user.email || "로그인 사용자";
     $("#user-avatar").textContent=(session.user.username||"G").slice(0,1).toUpperCase();
     await loadCustomers();
+    await loadContracts();
   } catch(e){ showError(e); }
+}
+async function loadContracts(){
+  const status=$("#contract-connection-status");
+  try {
+    const result=await api("api/contracts");
+    state.contracts=result.contracts||[];
+    status.textContent="연결됨 · "+state.contracts.length+"건";
+    $("#contract-rows").innerHTML=state.contracts.length?state.contracts.map(x=>`<tr><td><strong>${esc(x.client||"고객 미기재")}</strong></td><td>${esc(x.title||"상품명 미기재")}</td><td>${esc(x.contract_type||"—")}</td><td>${esc(x.company||"—")}</td><td>${Number(x.premium||0).toLocaleString("ko-KR")}원</td><td>${esc(x.status||"—")}</td><td>${date(x.start_date)}</td></tr>`).join(""):'<tr><td colspan="7" class="empty">조회된 계약이 없습니다.</td></tr>';
+    $("#contract-mobile-rows").innerHTML=state.contracts.length?state.contracts.map(x=>`<article class="history-row"><div><strong>${esc(x.client||"고객 미기재")} · ${esc(x.title||"상품명 미기재")}</strong><small>${esc(x.contract_type||"—")} · ${Number(x.premium||0).toLocaleString("ko-KR")}원 · ${esc(x.status||"—")}</small></div></article>`).join(""):'<div class="empty">조회된 계약이 없습니다.</div>';
+  } catch(e) {
+    status.textContent="연결 설정 필요";
+    $("#contract-rows").innerHTML='<tr><td colspan="7" class="empty">기존 GFC DB 읽기 전용 연결을 설정한 뒤 조회할 수 있습니다.</td></tr>';
+    $("#contract-mobile-rows").innerHTML='<div class="empty">기존 GFC DB 연결 설정이 필요합니다.</div>';
+  }
 }
 async function loadCustomers(){
   clearNotice();
@@ -162,6 +177,7 @@ document.addEventListener("click",async e=>{
 });
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
+$("#contract-refresh").addEventListener("click",loadContracts);
 $("#search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(loadCustomers,250);});
 $("#customer-form").addEventListener("submit",e=>{e.preventDefault();submitCustomer(false);});
 $("#force-create").addEventListener("click",()=>submitCustomer(true));
