@@ -60,18 +60,21 @@ async function loadCustomers(){
   clearNotice();
   const q=$("#search").value.trim();
   try {
-    const result=await api("api/customers"+(q?"?q="+encodeURIComponent(q):""));
-    state.customers=result.customers||[];
+    const [result,custom]=await Promise.all([api("api/customers"+(q?"?q="+encodeURIComponent(q):"")),api("api/custom-field-list-values")]);
+    state.customers=result.customers||[];state.customFields=custom.fields||[];state.customFieldValues={};
+    (custom.values||[]).forEach(v=>{state.customFieldValues[v.customer_id] ||= {};state.customFieldValues[v.customer_id][v.field_id]=v.field_value;});
     renderCustomers();
   } catch(e){ showError(e); $("#customer-rows").innerHTML='<tr><td colspan="6" class="empty">고객 목록을 불러오지 못했습니다.</td></tr>'; }
 }
 function renderCustomers(){
   $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR");
   if(!state.customers.length){
-    $("#customer-rows").innerHTML='<tr><td colspan="6" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
+    $("#custom-field-heads").innerHTML=(state.customFields||[]).map(f=>"<th>"+esc(f.field_name)+"</th>").join("");
+    $("#customer-rows").innerHTML='<tr><td colspan="'+(6+(state.customFields||[]).length)+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
     $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>'; return;
   }
-  $("#customer-rows").innerHTML=state.customers.map(c=>`<tr data-open-customer="${esc(c.id)}"><td><strong>${esc(c.name)}</strong><small class="subline">${esc(c.email||"이메일 미등록")}</small></td><td>${esc(c.primary_phone||"미등록")}</td><td>${esc(c.email||"—")}</td><td><span class="tag">${esc(c.category||"미분류")}</span></td><td>${date(c.updated_at)}</td><td><button class="text-button" data-open-customer="${esc(c.id)}">상세 보기 →</button></td></tr>`).join("");
+  $("#custom-field-heads").innerHTML=(state.customFields||[]).map(f=>"<th>"+esc(f.field_name)+"</th>").join("");
+  $("#customer-rows").innerHTML=state.customers.map(c=>{const values=state.customFieldValues[c.id]||{};const extra=(state.customFields||[]).map(f=>"<td>"+esc(values[f.id]||"—")+"</td>").join("");return `<tr data-open-customer="${esc(c.id)}"><td><strong>${esc(c.name)}</strong><small class="subline">${esc(c.email||"이메일 미등록")}</small></td><td>${esc(c.primary_phone||"미등록")}</td><td>${esc(c.email||"—")}</td><td><span class="tag">${esc(c.category||"미분류")}</span></td><td>${date(c.updated_at)}</td>${extra}<td><button class="text-button" data-open-customer="${esc(c.id)}">상세 보기 →</button></td></tr>`;}).join("");
   $("#mobile-rows").innerHTML=state.customers.map(c=>`<button class="mobile-customer" data-open-customer="${esc(c.id)}"><span><strong>${esc(c.name)}</strong><small>${esc(c.primary_phone||"전화번호 미등록")}</small></span><span class="tag">${esc(c.category||"미분류")}</span></button>`).join("");
 }
 function resetCustomerForm(){
@@ -131,9 +134,21 @@ async function loadPhones(){
   $("#phone-list").innerHTML=phones.length?phones.map(p=>`<div class="history-row"><div><strong>${esc(p.phone_number)}</strong><small>${p.is_primary?"대표번호 · ":""}사용 시작 ${date(p.valid_from)} · ${p.valid_to?"사용 종료 "+date(p.valid_to):"현재 사용 중"}</small></div>${!p.valid_to?'<button class="button ghost small" data-end-phone="'+esc(p.id)+'">사용 종료</button>':'<span class="tag muted">과거 번호</span>'}</div>`).join(""):'<div class="empty">등록된 전화번호가 없습니다.</div>';
 }
 async function loadCustomFields(){
-  const result=await api("api/customers/"+state.active.id+"/custom-fields");
-  const fields=result.custom_fields||[];
-  $("#custom-field-list").innerHTML=fields.length?fields.map(f=>`<div class="custom-field-row"><span>${esc(f.field_name)}</span><strong>${esc(f.field_value||"—")}</strong></div>`).join(""):'<div class="empty">등록된 사용자 정의 항목이 없습니다.</div>';
+  const result=await api("api/customers/"+state.active.id+"/custom-field-values");
+  const fields=(result.fields||[]).filter(f=>f.is_visible&&f.show_in_form);
+  $("#custom-field-list").innerHTML=fields.length?fields.map(f=>{
+    const options=String(f.options||"").split("\n").filter(Boolean);
+    let control="";
+    if(f.field_type==="select")control='<select name="'+esc(f.id)+'"><option value="">선택</option>'+options.map(o=>'<option '+(f.field_value===o?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
+    else if(f.field_type==="textarea")control='<textarea name="'+esc(f.id)+'" rows="2">'+esc(f.field_value||"")+'</textarea>';
+    else if(f.field_type==="checkbox")control='<input type="checkbox" name="'+esc(f.id)+'" '+(f.field_value==="true"?'checked':'')+'>';
+    else control='<input name="'+esc(f.id)+'" type="'+(f.field_type==="date"?"date":f.field_type==="number"?"number":"text")+'" value="'+esc(f.field_value||"")+'">';
+    return '<label class="custom-field-edit"><span>'+esc(f.field_name)+'</span>'+control+'</label>';
+  }).join(""):'<div class="empty">입력창에 표시할 사용자 정의 항목이 없습니다.</div>';
+}
+async function saveCustomFieldValues(e){
+ e.preventDefault();const values={};$("#custom-field-list").querySelectorAll("input,select,textarea").forEach(el=>{values[el.name]=el.type==="checkbox"?String(el.checked):el.value;});
+ try{await api("api/customers/"+state.active.id+"/custom-field-values",{method:"PUT",body:{values}});await loadCustomFields();await loadCustomers();notice("추가 정보를 저장했습니다.","success");}catch(err){showError(err);}
 }
 async function loadConsultations(){
   const result=await api("api/customers/"+state.active.id+"/consultations");
@@ -193,6 +208,7 @@ $("#back-to-edit").addEventListener("click",()=>{close("confirm-dialog");open("c
 $("#edit-customer-form").addEventListener("submit",saveProfile);
 $("#phone-form").addEventListener("submit",addPhone);
 $("#consultation-form").addEventListener("submit",addConsultation);
+$("#customer-custom-fields-form").addEventListener("submit",saveCustomFieldValues);
 init();
 
 function money(v){return Math.round(Number(v)||0).toLocaleString("ko-KR")+"원";}
