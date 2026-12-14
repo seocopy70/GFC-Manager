@@ -12,7 +12,7 @@
 - 기능 영역은 스키마로 구분한다. 기본 방향은 `public`(사용자·고객·상담), `gfc`(보험계약·수수료·수입), `audit`(필요한 감사기록)이다.
 - 실제 기존 테이블의 스키마와 의존성을 조사하기 전에는 테이블을 이동하거나 새 스키마를 만들지 않는다.
 - 기존 GFC 계약 데이터가 계약의 단일 원본이다. mydb의 기존 계약 데이터는 `contracts_legacy` 등 기존 보존 구조를 유지하며 자동 병합·삭제하지 않는다.
-- 현재 코드/DB에서 계약 테이블이 `public.contracts`인지 `gfc.contracts`인지 문서 간 차이가 있으므로, 실제 개발 DB 카탈로그 감사 후 정식 위치를 확정한다.
+- 현재 GFC API 코드가 참조하는 계약 테이블은 `public.contracts`다. 다만 실제 Oracle DB의 테이블·뷰·스키마 구조가 코드와 일치하는지는 카탈로그 감사 후 확정한다.
 
 ## 2. 고객 식별 원칙
 
@@ -108,7 +108,7 @@
 
 기존 SQLAlchemy 모델:
 - `customers`: 정수형 `id`, `name`, 단일 `phone`, `email`, `address`, 상태/유입/동의, 생성·수정·소프트삭제 시각. `rrn_encrypted` 컬럼은 기존 코드에 존재하지만 통합 대상에서 제외한다.
-- `contracts`: 정수형 `id`, `customer_id` FK, 보험명, 보험료, 생성시각. 이 테이블은 기존 mydb 계약 기록이며 GFC 계약 원본과 자동 합치지 않는다.
+- 코드 모델에는 `contracts` 테이블(정수형 `id`, `customer_id` FK, 보험명, 보험료, 생성시각)이 정의돼 있다. 다만 현재 Oracle 운영 DB에서는 `contracts_legacy`와 GFC 계약 조회 VIEW(`gfc_contracts_v`)를 사용하는 것으로 확인된 운영 이력이 있으므로, 이 부분은 코드 모델과 실제 DB 구조의 차이로 표시하고 실제 카탈로그로 확인한다. GFC 계약 원본과 자동 합치지 않는다.
 - `memos`: 정수형 `id`, `customer_id` FK, 내용, 생성시각.
 - `custom_fields`, `custom_field_values`: 고객별 사용자 정의 항목.
 - `app_settings`: 현재는 key/value 설정.
