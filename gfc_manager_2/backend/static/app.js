@@ -5,11 +5,17 @@ const state = { csrf:null, user:null, customers:[], active:null, candidates:[], 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
 function notice(message, kind="error") { const el=$("#notice"); el.textContent=message; el.className="notice "+kind; el.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); }
-function clearNotice(){ $("#notice").classList.add("hidden"); }
+function clearNotice(){ $("#notice").classList.add("hidden"); $(".modal-error").forEach(x=>{x.classList.add("hidden");x.textContent="";}); }
 function open(id){ const d=$("#"+id); if(!d.open)d.showModal(); }
 function close(id){ const d=$("#"+id); if(d.open)d.close(); }
 function formObject(form){ return Object.fromEntries(new FormData(form).entries()); }
-function showError(err){ notice(err.message || "요청을 처리하지 못했습니다."); }
+function showError(err){
+  const message=err.message || "요청을 처리하지 못했습니다.";
+  const active=$("dialog[open]");
+  const inline=active?.querySelector(".modal-error");
+  if(inline){inline.textContent=message;inline.classList.remove("hidden");}
+  else notice(message);
+}
 async function api(path, options={}) {
   const method=(options.method||"GET").toUpperCase();
   const headers={"Accept":"application/json",...(options.headers||{})};
