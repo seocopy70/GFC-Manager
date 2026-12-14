@@ -429,6 +429,25 @@ def create_app():
                 if not cur.fetchone(): return jsonify(error="항목을 찾을 수 없습니다."),404
         return jsonify(ok=True)
 
+
+    @app.get("/api/custom-field-list-values")
+    @login_required()
+    def list_custom_field_values():
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""SELECT id,field_name,sort_order FROM crm.custom_fields
+                    WHERE owner_id=%s AND is_visible=TRUE AND show_in_list=TRUE
+                    ORDER BY sort_order,created_at,field_name""",(g.user["id"],))
+                fields=[out(x) for x in cur.fetchall()]
+                cur.execute("""SELECT v.customer_id,v.field_id,v.field_value
+                    FROM crm.custom_field_values v JOIN crm.custom_fields f
+                      ON f.id=v.field_id AND f.owner_id=v.owner_id
+                    JOIN crm.customers c ON c.id=v.customer_id AND c.owner_id=v.owner_id
+                    WHERE v.owner_id=%s AND c.deleted_at IS NULL
+                      AND f.is_visible=TRUE AND f.show_in_list=TRUE""",(g.user["id"],))
+                values=[out(x) for x in cur.fetchall()]
+        return jsonify(fields=fields,values=values)
+
     @app.get("/api/customers/<customer_id>/custom-field-values")
     @login_required()
     def get_custom_field_values(customer_id):
@@ -479,7 +498,7 @@ def create_app():
     def put_financial_settings():
         d=data(); join_date=str(d.get("join_date") or "")
         club=str(d.get("club_tier") or "club_350")
-        if not re.fullmatch(r"\\d{4}-(0[1-9]|1[0-2])",join_date): return jsonify(error="위촉 연월을 확인해주세요."),400
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])",join_date): return jsonify(error="위촉 연월을 확인해주세요."),400
         if club not in ("consultant","club_30","club_50","club_70","club_100","club_150","club_230","club_350"):
             return jsonify(error="Club 등급을 확인해주세요."),400
         with db() as conn:
