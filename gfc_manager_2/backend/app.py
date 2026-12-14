@@ -25,6 +25,16 @@ def db():
     finally:
         conn.close()
 
+@contextmanager
+def auth_db():
+    dsn = os.getenv("GFC2_AUTH_DATABASE_URL", "")
+    if not dsn: raise RuntimeError("GFC2_AUTH_DATABASE_URL is required")
+    conn = psycopg2.connect(dsn, connect_timeout=5, application_name="gfc-manager-2-auth-readonly")
+    try:
+        yield conn
+    finally:
+        conn.close()
+
 def sha(token): return hashlib.sha256(token.encode()).hexdigest()
 def csrf(token):
     return hmac.new(os.environ["GFC2_SECRET_KEY"].encode(), token.encode(), hashlib.sha256).hexdigest()
@@ -49,14 +59,13 @@ def login_required(write=False):
         def wrapped(*args,**kwargs):
             token=request.cookies.get(COOKIE)
             if not token: return jsonify(error="로그인이 필요합니다."),401
-            with db() as conn:
+            with auth_db() as conn:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute("""SELECT u.id,u.username,u.email FROM public.app_sessions s
                       JOIN public.app_users u ON u.id=s.user_id
                       WHERE s.token_hash=%s AND s.revoked_at IS NULL
                         AND s.expires_at>now() AND u.is_active=TRUE LIMIT 1""",(sha(token),))
                     user=cur.fetchone()
-                    if user: cur.execute("UPDATE public.app_sessions SET last_seen_at=now() WHERE token_hash=%s",(sha(token),))
             if not user: return jsonify(error="로그인 세션이 만료되었습니다."),401
             if write:
                 origin=request.headers.get("Origin","").rstrip("/")
@@ -100,7 +109,7 @@ def create_app():
     def session():
         token=request.cookies.get(COOKIE)
         if not token: return jsonify(user=None,csrfToken=None)
-        with db() as conn:
+        with auth_db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT u.id,u.username,u.email FROM public.app_sessions s
                   JOIN public.app_users u ON u.id=s.user_id WHERE s.token_hash=%s
