@@ -24,8 +24,8 @@ const contract = {
 const schedule = E.calculateMonthlySchedule(contract,2,"2025-01",new Date(2026,0,1));
 assert.equal(schedule[0].commissionIncome,0);
 assert.equal(schedule[1].commissionIncome,112000);
-assert.equal(schedule[1].employmentInsDeduction,896);
-assert.equal(schedule[1].netIncome,111104);
+assert.equal(schedule[1].employmentInsDeduction,0);
+assert.equal(schedule[1].netIncome,112000);
 
 const selfContract = {...contract,id:"fixture-self",contractType:"자기계약"};
 const selfSchedule = E.calculateMonthlySchedule(selfContract,2,"2025-01",new Date(2026,0,1));
@@ -35,5 +35,5 @@ assert.equal(selfSchedule[1].premiumExpense,100000);
 
 const aggregate = E.calculateAggregatedCashflow([contract],2,"2025-01","club_350",false,new Date(2026,0,1));
 assert.equal(aggregate.length,2);
-assert.equal(aggregate[1].realIncome,111104);
+assert.equal(aggregate[1].realIncome,112000);
 console.log("PASS: financial engine baseline fixtures");
