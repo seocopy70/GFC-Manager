@@ -10,6 +10,10 @@ class CustomerApiTests(unittest.TestCase):
   r=self.client.get("/")
   self.assertEqual(r.status_code,200)
   self.assertIn("GFC Manager 2.0",r.get_data(as_text=True))
+ def test_static_assets_are_served(self):
+  r=self.client.get("/assets/app.js")
+  self.assertEqual(r.status_code,200)
+  self.assertIn("loadCustomers",r.get_data(as_text=True))
  def test_customer_routes_require_login(self):
   self.assertEqual(self.client.get("/api/customers").status_code,401)
   self.assertEqual(self.client.post("/api/customers",json={"name":"테스트"}).status_code,401)
