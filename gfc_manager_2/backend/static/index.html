@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>GFC Manager 2.0 · 고객관리</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">G</span><div><strong>GFC Manager</strong><small>2.0 WORKSPACE</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" type="button"><span>▦</span> 고객 관리</button>
+      <div class="side-note"><strong>통합 업무 플랫폼</strong><p>고객 · 상담 · 계약 · 수입을 한곳에서 관리합니다.</p></div>
+      <div class="sidebar-foot">독립 개발 환경<br><span>기존 운영 앱과 분리됨</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">CUSTOMER RELATIONSHIP</div><h1>고객 관리</h1></div>
+        <div class="user-area"><span id="user-name">세션 확인 중</span><span class="avatar" id="user-avatar">G</span></div>
+      </header>
+      <section class="toolbar">
+        <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
+        <button class="button primary" id="new-customer">＋ 고객 등록</button>
+      </section>
+      <div id="notice" class="notice hidden" role="status"></div>
+      <section class="stats">
+        <div class="stat-card"><span>검색 결과</span><strong id="customer-count">—</strong><small>현재 목록 기준</small></div>
+        <div class="stat-card"><span>빠른 검색</span><strong>이름 · 전화</strong><small>현재 및 과거 번호 포함</small></div>
+        <div class="stat-card"><span>데이터 범위</span><strong>내 고객</strong><small>계정별 접근 권한 적용</small></div>
+      </section>
+      <section class="content-card">
+        <div class="section-head"><div><h2>고객 목록</h2><p>고객을 선택하면 연락처와 상담 이력을 확인할 수 있습니다.</p></div><button class="button ghost small" id="refresh">새로고침 ↻</button></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>고객</th><th>전화번호</th><th>이메일</th><th>분류</th><th>최근 수정</th><th></th></tr></thead>
+          <tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table>
+        </div>
+        <div class="mobile-list" id="mobile-rows"></div>
+      </section>
+      <footer>GFC Manager 2.0 <span>· 고객 및 상담 관리 모듈</span></footer>
+    </main>
+  </div>
+
+  <dialog id="customer-dialog" class="modal">
+    <form id="customer-form" method="dialog">
+      <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
+      <div class="form-grid">
+        <label class="wide">고객 이름 <b>*</b><input name="name" maxlength="200" required placeholder="이름 입력"></label>
+        <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
+        <label>이메일<input name="email" type="email" maxlength="320" placeholder="example@email.com"></label>
+        <label>고객 분류<input name="category" maxlength="100" placeholder="예: 개인, 법인"></label>
+        <label>유입 경로<input name="source" maxlength="100" placeholder="예: 소개, 기존 고객"></label>
+        <label class="wide">주소<input name="address" maxlength="1000" placeholder="주소 입력"></label>
+      </div>
+      <p class="form-hint">동명이인은 등록할 수 있습니다. 이름과 전화번호가 기존 고객과 일치하면 중복 후보를 먼저 확인합니다.</p>
+      <div id="duplicate-panel" class="duplicate-panel hidden"></div>
+      <div class="modal-actions"><button type="button" class="button ghost" data-close="customer-dialog">취소</button><button type="submit" class="button primary" id="save-customer">고객 등록</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="modal detail-modal">
+    <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
+    <div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
+    <section class="tab-panel active" id="panel-profile">
+      <form id="edit-customer-form" class="form-grid compact">
+        <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
+        <label>이메일<input name="email" type="email" maxlength="320"></label>
+        <label>분류<input name="category" maxlength="100"></label>
+        <label>유입 경로<input name="source" maxlength="100"></label>
+        <label class="wide">주소<input name="address" maxlength="1000"></label>
+        <div class="wide actions-right"><button class="button primary" type="submit">정보 저장</button></div>
+      </form>
+    </section>
+    <section class="tab-panel" id="panel-phones">
+      <div id="phone-list" class="history-list"></div>
+      <form id="phone-form" class="inline-form"><input name="phone" required inputmode="tel" placeholder="새 전화번호"><label class="check-label"><input type="checkbox" name="isPrimary" checked> 대표번호</label><button class="button primary small">번호 추가</button></form>
+      <p class="form-hint">번호 변경 시 기존 번호의 사용 종료를 기록하고 새 번호를 추가합니다. 과거 번호는 삭제하지 않습니다.</p>
+    </section>
+    <section class="tab-panel" id="panel-consultations">
+      <form id="consultation-form" class="consult-form"><label>새 상담 기록<textarea name="content" rows="4" maxlength="20000" required placeholder="상담 내용과 후속 조치를 기록하세요."></textarea></label><div class="actions-right"><button class="button primary">상담 기록 저장</button></div></form>
+      <div id="consultation-list" class="history-list"></div>
+    </section>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="modal confirm-modal">
+    <div class="modal-head"><div><span class="eyebrow">DUPLICATE CHECK</span><h2>기존 고객과 일치하는 정보가 있습니다</h2></div><button type="button" class="icon-button" data-close="confirm-dialog">×</button></div>
+    <p>아래 후보를 확인하세요. 동명이인 또는 전화번호 공유일 수 있으므로 자동으로 병합하지 않습니다.</p>
+    <div id="confirm-candidates" class="candidate-list"></div>
+    <div class="modal-actions"><button type="button" class="button ghost" id="back-to-edit">돌아가기</button><button type="button" class="button primary" id="force-create">별도 고객으로 등록</button></div>
+  </dialog>
+</body>
+</html>
