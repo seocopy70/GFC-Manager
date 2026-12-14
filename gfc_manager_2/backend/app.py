@@ -340,6 +340,25 @@ def create_app():
                 cur.execute("UPDATE crm.customers SET updated_at=now() WHERE id=%s AND owner_id=%s",(cid,g.user["id"]))
         return jsonify(consultation=row),201
 
+    @app.get("/api/customers/<customer_id>/custom-fields")
+    @login_required()
+    def list_customer_custom_fields(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
+                cur.execute("""SELECT f.id,f.field_name,f.field_type,f.options,f.sort_order,
+                    f.is_visible,COALESCE(v.field_value,'') AS field_value
+                    FROM crm.custom_fields f
+                    LEFT JOIN crm.custom_field_values v
+                      ON v.field_id=f.id AND v.customer_id=%s AND v.owner_id=%s
+                    WHERE f.owner_id=%s AND f.is_visible=TRUE
+                    ORDER BY f.sort_order,f.created_at,f.field_name""",
+                    (cid,g.user["id"],g.user["id"]))
+                rows=cur.fetchall()
+        return jsonify(custom_fields=[out(x) for x in rows])
+
     return app
 
 app=create_app()
