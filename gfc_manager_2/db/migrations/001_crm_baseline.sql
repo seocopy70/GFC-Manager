@@ -29,4 +29,12 @@ CREATE TABLE IF NOT EXISTS crm.consultations (
    REFERENCES crm.customers(id,owner_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ix_crm_consultations_customer_date ON crm.consultations(owner_id,customer_id,consulted_at DESC);
+-- Grant CRM runtime access only if the role exists.
+DO $
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gfc_app') THEN
+  EXECUTE 'GRANT USAGE ON SCHEMA crm TO gfc_app';
+  EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA crm TO gfc_app';
+ END IF;
+END $;
 COMMIT;
