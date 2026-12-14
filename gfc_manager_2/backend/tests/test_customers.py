@@ -109,7 +109,7 @@ class CustomerApiTests(unittest.TestCase):
 
     def test_dashboard_preserves_original_gfc_sections(self):
         html = self.client.get("/").get_data(as_text=True)
-        self.assertIn('id="kpi-total-count"', html)
+        self.assertIn('id="dash-contract-count"', html)
         self.assertIn('id="cashflowChart"', html)
         self.assertIn('id="safetyRatioChart"', html)
         self.assertIn('id="self-contract-analysis"', html)
