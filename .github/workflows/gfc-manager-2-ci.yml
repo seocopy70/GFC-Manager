@@ -70,8 +70,13 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_users (id uuid PRIMARY KEY, username text, email text, is_active boolean, password_hash text)"
           psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_sessions (token_hash text, user_id uuid, revoked_at timestamptz, expires_at timestamptz, user_agent text)"
           psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -f gfc_manager_2/db/grant_auth_readonly.sql
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.contracts (id uuid, user_id uuid, contract_type text, status text, termination_month integer, product_group text, client text, company text, title text, start_date date, premium numeric, payment_years integer, tp numeric, surrender_value_16 numeric, promotions jsonb, memo text, is_deleted boolean, created_at timestamptz, deleted_at timestamptz, private_note text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -f gfc_manager_2/db/grant_gfc_data_readonly.sql
           test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND ((table_name='app_users' AND column_name IN ('id','username','email','is_active')) OR (table_name='app_sessions' AND column_name IN ('token_hash','user_id','revoked_at','expires_at')))")" = "8"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND column_name='password_hash'")" = "0"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_data_ro' AND table_name='contracts' AND column_name IN ('id','user_id','premium','promotions')")" = "4"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_data_ro' AND table_name='contracts' AND column_name='private_note'")" = "0"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT has_table_privilege('gfc2_data_ro','public.contracts','INSERT') OR has_table_privilege('gfc2_data_ro','public.contracts','UPDATE')")" = "f"
       - name: PostgreSQL-backed CRM integration tests
         working-directory: gfc_manager_2/backend
         env:
