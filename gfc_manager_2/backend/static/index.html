@@ -20,30 +20,16 @@
           <button class="top-tab" type="button" data-view="customers">고객</button>
           <button class="top-tab" type="button" data-view="contracts">계약</button>
         </nav>
-        <div class="user-area"><button class="settings-tab" type="button" data-view="fields">⚙ 설정</button><span id="user-name">세션 확인 중</span><span class="avatar" id="user-avatar">G</span></div>
+        <div class="user-area"><button class="settings-tab" type="button" data-view="settings">⚙ 설정</button><span id="user-name">로그인 필요</span><span class="avatar" id="user-avatar">G</span><button class="logout-button" id="logout-button" type="button" hidden>로그아웃</button></div>
       </header>
       
       <section id="dashboard-view" class="dashboard-view">
-        <div class="dashboard-controls content-card">
-          <div class="planner-settings">
-            <label>위촉 연월 <input type="month" id="join-date" value="2025-01"></label>
-            <label>Club 등급 <select id="club-tier">
-              <option value="consultant">일반 컨설턴트</option><option value="club_30">30만 Club</option>
-              <option value="club_50">50만 Club</option><option value="club_70">70만 Club</option>
-              <option value="club_100">100만 Club</option><option value="club_150">150만 Club</option>
-              <option value="club_230">명인 Club</option><option value="club_350" selected>프레스티지 명인</option>
-            </select></label>
-            <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
-          </div>
-          <span id="dashboard-source" class="form-hint">기존 GFC 계약 원본 읽기 전용 · 계산 결과는 원본과 대조 중</span>
-        </div>
-
         <section class="dashboard-primary-grid">
           <div class="dashboard-kpis">
             <article class="dashboard-kpi"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></article>
-            <article class="dashboard-kpi"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong><small>공제 후 실수입 기준</small></article>
-            <article class="dashboard-kpi"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong><small>자기계약 유지 보험료</small></article>
-            <article class="dashboard-kpi"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong><small>수입 − 자기계약 보험료</small></article>
+            <button type="button" class="dashboard-kpi clickable-kpi" data-detail="income" aria-haspopup="dialog"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong><small>상세 내역 보기 ↗</small></button>
+            <button type="button" class="dashboard-kpi clickable-kpi" data-detail="expense" aria-haspopup="dialog"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong><small>상세 내역 보기 ↗</small></button>
+            <button type="button" class="dashboard-kpi clickable-kpi" data-detail="net" aria-haspopup="dialog"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong><small>상세 내역 보기 ↗</small></button>
           </div>
           <article class="content-card dashboard-chart-card">
             <div class="section-head"><div><h2>월별 수입·지출 현금흐름</h2><p>실제 과거 실적과 향후 예상 흐름 · 기존 GFC 계산 엔진</p></div>
@@ -110,7 +96,23 @@
         <p class="form-hint">기존 GFC 계약은 최초 동기화 시 GFC2 작업공간으로 복사됩니다. 이후 수정·보관·복원은 GFC2 DB에서만 처리하며 기존 운영 DB는 변경하지 않습니다.</p>
       </section>
       
-      <section id="fields-view" class="content-card" hidden>
+      <section id="settings-view" class="settings-view" hidden>
+        <div class="content-card settings-financial-card"><div class="section-head"><div><h2>수지관리 설정</h2><p>위촉 연월과 Club 등급을 설정해 대시보드 계산에 반영합니다.</p></div></div>        <div class="dashboard-controls content-card">
+          <div class="planner-settings">
+            <label>위촉 연월 <input type="month" id="join-date" value="2025-01"></label>
+            <label>Club 등급 <select id="club-tier">
+              <option value="consultant">일반 컨설턴트</option><option value="club_30">30만 Club</option>
+              <option value="club_50">50만 Club</option><option value="club_70">70만 Club</option>
+              <option value="club_100">100만 Club</option><option value="club_150">150만 Club</option>
+              <option value="club_230">명인 Club</option><option value="club_350" selected>프레스티지 명인</option>
+            </select></label>
+            <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
+          </div>
+          <span id="dashboard-source" class="form-hint">기존 GFC 계약 원본 읽기 전용 · 계산 결과는 원본과 대조 중</span>
+        </div>
+
+</div>
+        <div class="content-card" style="margin-top:18px">
         <div class="section-head"><div><h2>고객 사용자 정의 항목</h2><p>항목별 입력창 표시, 목록 표시, 순서와 유형을 설정합니다. 숨김은 기존 값을 보존합니다.</p></div></div>
         <form id="new-field-form" class="field-create-form">
           <input name="field_name" required maxlength="200" placeholder="새 항목 이름">
@@ -119,11 +121,25 @@
           <button class="button primary">항목 추가</button>
         </form>
         <div id="field-settings-list" class="field-settings-list"><div class="empty">항목 설정을 불러오는 중입니다.</div></div>
+        </div>
       </section>
       <footer>GFC Manager 2.0 <span>· 고객 및 상담 관리 모듈</span></footer>
     </main>
   </div>
 
+  <dialog id="login-dialog" class="modal login-modal">
+    <form id="login-form" method="dialog">
+      <div class="login-brand"><span class="brand-mark">G</span><div><strong>GFC Manager 2.0</strong><small>독립 계정으로 로그인</small></div></div>
+      <div class="notice modal-error hidden" role="alert"></div>
+      <label>아이디 또는 이메일<input name="identity" autocomplete="username" required></label>
+      <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button primary" type="submit" id="login-submit">로그인</button>
+    </form>
+  </dialog>
+  <dialog id="dashboard-detail-dialog" class="modal dashboard-detail-modal">
+    <div class="modal-head"><div><span class="eyebrow">MONTHLY FINANCIAL DETAIL</span><h2 id="dashboard-detail-title">월별 상세 내역</h2><p id="dashboard-detail-subtitle"></p></div><button type="button" class="icon-button" data-close="dashboard-detail-dialog" aria-label="닫기">×</button></div>
+    <div id="dashboard-detail-body" class="dashboard-detail-body"></div>
+  </dialog>
   <dialog id="contract-edit-dialog" class="modal contract-edit-modal">
     <form id="contract-edit-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2>계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
