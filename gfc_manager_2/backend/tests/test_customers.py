@@ -83,6 +83,41 @@ def fake_gfc_data_db():
     yield FakeGfcConnection()
 
 
+class FakeContractCursor(FakeGfcCursor):
+    def fetchall(self):
+        return [{
+            "id": "9f85cdb2-6c0e-4c83-8d6d-4e0a5ef01f19",
+            "source_contract_id": "contract-1",
+            "contract_type": "진성계약",
+            "status": "정상유지",
+            "termination_month": "0",
+            "product_group": "건강/상해보험",
+            "client": "테스트 고객",
+            "company": "삼성생명",
+            "title": "테스트 상품",
+            "start_date": None,
+            "premium": 100000.0,
+            "payment_years": 20,
+            "tp": 0.0,
+            "surrender_value_16": 0.0,
+            "promotions": [],
+            "memo": "",
+            "created_at": None,
+            "updated_at": None,
+            "archived_at": None,
+        }]
+
+
+class FakeContractConnection:
+    def cursor(self, *args, **kwargs):
+        return FakeContractCursor()
+
+
+@contextmanager
+def fake_contract_db():
+    yield FakeContractConnection()
+
+
 class CustomerApiTests(unittest.TestCase):
     def setUp(self):
         self.client = create_app().test_client()
@@ -123,17 +158,14 @@ class CustomerApiTests(unittest.TestCase):
         self.client.set_cookie("gfc_session", "test-session-token")
         with patch.object(crm_app, "auth_db", fake_auth_db), patch.object(
             crm_app, "gfc_data_db", fake_gfc_data_db
-        ):
+        ), patch.object(crm_app, "db", fake_contract_db):
             response = self.client.get("/api/contracts")
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
-        self.assertEqual(payload["source"], "gfc_manager_db")
-        self.assertEqual(payload["access"], "read_only")
+        self.assertEqual(payload["source"], "gfc2_contract_workspace")
+        self.assertEqual(payload["legacy_access"], "read_only")
         self.assertEqual(len(payload["contracts"]), 1)
-        self.assertEqual(
-            payload["contracts"][0]["user_id"],
-            "cb424ef9-225d-427f-9641-2ec67e0db939",
-        )
+        self.assertEqual(payload["contracts"][0]["source_contract_id"], "contract-1")
         self.assertEqual(payload["contracts"][0]["premium"], 100000.0)
 
     def test_customer_routes_require_login(self):
