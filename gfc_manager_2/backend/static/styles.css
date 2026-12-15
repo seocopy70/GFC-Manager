@@ -156,9 +156,7 @@
 /* Respect hidden state for dashboard and all tab panels. */
 [hidden]{display:none!important}
 
-
 /* GFC2 readability and resilient modal scrolling */
-[hidden]{display:none!important}
 .dashboard-detail-modal[open]{
   display:flex;flex-direction:column;overflow:hidden;
   width:min(980px,calc(100vw - 32px));
