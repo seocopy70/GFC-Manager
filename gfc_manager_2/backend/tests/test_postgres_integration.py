@@ -4,13 +4,13 @@ import os
 import unittest
 from pathlib import Path
 from uuid import UUID
+from werkzeug.security import generate_password_hash
 
 import psycopg2
 
 TEST_DSN = os.getenv("GFC2_TEST_DATABASE_URL")
 if TEST_DSN:
     os.environ["GFC2_DATABASE_URL"] = TEST_DSN
-    os.environ["GFC2_AUTH_DATABASE_URL"] = TEST_DSN
 os.environ.setdefault("GFC2_SECRET_KEY", "integration-test-secret-key-longer-than-32-chars")
 os.environ.setdefault("GFC2_APP_ORIGIN", "https://gfc2-test.example")
 
@@ -30,44 +30,30 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         conn.autocommit = True
         try:
             with conn.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS auth CASCADE")
                 cur.execute("DROP SCHEMA IF EXISTS crm CASCADE")
-                cur.execute("DROP TABLE IF EXISTS public.app_sessions")
-                cur.execute("DROP TABLE IF EXISTS public.app_users")
-                cur.execute("""
-                    CREATE TABLE public.app_users (
-                        id UUID PRIMARY KEY,
-                        username TEXT NOT NULL,
-                        email TEXT NOT NULL,
-                        is_active BOOLEAN NOT NULL DEFAULT TRUE
-                    )
-                """)
-                cur.execute("""
-                    CREATE TABLE public.app_sessions (
-                        token_hash TEXT PRIMARY KEY,
-                        user_id UUID NOT NULL,
-                        revoked_at TIMESTAMPTZ,
-                        expires_at TIMESTAMPTZ NOT NULL
-                    )
-                """)
-                cur.execute("""
-                    INSERT INTO public.app_users(id,username,email)
-                    VALUES (%s,'user-one','one@example.test'),(%s,'user-two','two@example.test')
-                """, (USER1, USER2))
-                cur.execute("""
-                    INSERT INTO public.app_sessions(token_hash,user_id,expires_at)
-                    VALUES (%s,%s,now()+interval '1 day'),(%s,%s,now()+interval '1 day')
-                """, (
-                    hashlib.sha256(TOKEN1.encode()).hexdigest(), USER1,
-                    hashlib.sha256(TOKEN2.encode()).hexdigest(), USER2,
-                ))
                 migration_dir = Path(__file__).resolve().parents[2] / "db/migrations"
                 for migration_name in (
                     "001_crm_baseline.sql",
                     "002_preserve_mydb_customer_data.sql",
                     "003_custom_fields_and_financial_settings.sql",
                     "004_gfc2_contract_workspace.sql",
+                    "005_local_auth.sql",
                 ):
                     cur.execute((migration_dir / migration_name).read_text(encoding="utf-8"))
+                cur.execute("""
+                    INSERT INTO auth.users(id,username,email,is_active,password_hash)
+                    VALUES (%s,'user-one','one@example.test',TRUE,%s),
+                           (%s,'user-two','two@example.test',TRUE,%s)
+                """, (USER1, generate_password_hash("user-one-password-123"),
+                      USER2, generate_password_hash("user-two-password-123")))
+                cur.execute("""
+                    INSERT INTO auth.sessions(token_hash,user_id,expires_at)
+                    VALUES (%s,%s,now()+interval '1 day'),(%s,%s,now()+interval '1 day')
+                """, (
+                    hashlib.sha256(TOKEN1.encode()).hexdigest(), USER1,
+                    hashlib.sha256(TOKEN2.encode()).hexdigest(), USER2,
+                ))
         finally:
             conn.close()
 
@@ -84,7 +70,7 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
 
     def make_client(self, token):
         client = create_app().test_client()
-        client.set_cookie("gfc_session", token)
+        client.set_cookie("gfc2_session", token)
         return client
 
     def make_headers(self, token):
@@ -103,6 +89,31 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 201, response.get_data(as_text=True))
         return response.get_json()["customer"]
+
+    def test_local_login_session_and_logout(self):
+        client = create_app().test_client()
+        login = client.post(
+            "/api/auth/login",
+            json={"identity": "one@example.test", "password": "user-one-password-123"},
+            headers={"Origin": os.environ["GFC2_APP_ORIGIN"]},
+        )
+        self.assertEqual(login.status_code, 200, login.get_data(as_text=True))
+        self.assertEqual(login.get_json()["user"]["id"], USER1)
+        self.assertTrue(client.get("/api/auth/session").get_json()["user"])
+        headers = {"Origin": os.environ["GFC2_APP_ORIGIN"],
+                   "X-CSRF-Token": login.get_json()["csrfToken"]}
+        logged_out = client.post("/api/auth/logout", json={}, headers=headers)
+        self.assertEqual(logged_out.status_code, 200)
+        self.assertIsNone(client.get("/api/auth/session").get_json()["user"])
+
+    def test_login_rejects_wrong_origin(self):
+        client = create_app().test_client()
+        response = client.post(
+            "/api/auth/login",
+            json={"identity": "user-one", "password": "user-one-password-123"},
+            headers={"Origin": "https://attacker.invalid"},
+        )
+        self.assertEqual(response.status_code, 403)
 
     def test_create_list_update_and_consultation(self):
         customer = self.create_customer()
