@@ -1,5 +1,6 @@
 """Independent GFC Manager 2.0 CRM API. No legacy app imports."""
 import os, re, hmac, hashlib, json
+from datetime import date as date_type
 from contextlib import contextmanager
 from functools import wraps
 from uuid import UUID, uuid4
@@ -167,6 +168,9 @@ def create_app():
                     if isinstance(promo,str):
                         try: promo=json.loads(promo)
                         except (TypeError,ValueError): promo=[]
+                    if not isinstance(promo,list): promo=[]
+                    termination=source.get("termination_month")
+                    if termination is not None: termination=str(termination)
                     cur.execute("""INSERT INTO crm.contracts
                         (owner_id,source_contract_id,contract_type,status,termination_month,product_group,
                          client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
@@ -175,9 +179,9 @@ def create_app():
                         ON CONFLICT(owner_id,source_contract_id) WHERE source_contract_id IS NOT NULL
                         DO NOTHING""",(
                         g.user["id"],str(source["id"]),source.get("contract_type") or "",
-                        source.get("status") or "",source.get("termination_month"),source.get("product_group"),
+                        source.get("status") or "",termination,source.get("product_group"),
                         source.get("client"),source.get("company"),source.get("title"),source.get("start_date"),
-                        source.get("premium") or 0,source.get("payment_years") or 20,source.get("tp") or 0,
+                        source.get("premium") or 0,int(source.get("payment_years") or 20),source.get("tp") or 0,
                         source.get("surrender_value_16") or 0,Json(promo),source.get("memo"),source.get("created_at")))
                 archived=request.args.get("archived","false").lower() in ("1","true","yes")
                 cur=conn.cursor(cursor_factory=RealDictCursor)
