@@ -39,9 +39,9 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('id="dashboard-detail-body"', HTML)
 
     def test_navigation_and_cashflow_switchers_use_all_matching_buttons(self):
-        # These selectors must use $ (querySelectorAll), not $ (querySelector).
-        self.assertIn('$('.replace('(', '(".top-tab[data-view]")'), APP)
-        self.assertIn('$("[data-flow]")', APP)
+        # These selectors must use $$ (querySelectorAll), not $ (querySelector).
+        self.assertIn('$$(".top-tab[data-view]")', APP)
+        self.assertIn('$$("[data-flow]")', APP)
         self.assertIn('aria-current="page"', HTML)
         self.assertIn('aria-pressed', APP)
 
