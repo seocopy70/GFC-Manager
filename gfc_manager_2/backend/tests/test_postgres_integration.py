@@ -65,6 +65,7 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
                     "001_crm_baseline.sql",
                     "002_preserve_mydb_customer_data.sql",
                     "003_custom_fields_and_financial_settings.sql",
+                    "004_gfc2_contract_workspace.sql",
                 ):
                     cur.execute((migration_dir / migration_name).read_text(encoding="utf-8"))
         finally:
@@ -159,6 +160,87 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         self.assertEqual(len(candidates), 1)
         self.assertEqual(candidates[0]["match_reason"], "historical_phone")
 
+
+
+    def test_contract_edit_archive_restore_and_owner_scope(self):
+        conn = psycopg2.connect(TEST_DSN)
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """INSERT INTO crm.contracts(owner_id,contract_type,status,client,title,premium)
+                           VALUES(%s,'자기계약','정상유지','계약 고객','테스트 상품',120000)
+                           RETURNING id""",
+                        (USER1,),
+                    )
+                    contract_id = str(cur.fetchone()[0])
+        finally:
+            conn.close()
+
+        updated = self.client.patch(
+            f"/api/contracts/{contract_id}",
+            json={"title": "수정 상품", "premium": 150000, "memo": "계약 내용 수정"},
+            headers=self.headers,
+        )
+        self.assertEqual(updated.status_code, 200, updated.get_data(as_text=True))
+        self.assertEqual(updated.get_json()["contract"]["title"], "수정 상품")
+        self.assertEqual(updated.get_json()["contract"]["premium"], 150000)
+
+        other = self.make_client(TOKEN2)
+        other_headers = self.make_headers(TOKEN2)
+        self.assertEqual(
+            other.patch(f"/api/contracts/{contract_id}", json={"title": "침해"}, headers=other_headers).status_code,
+            404,
+        )
+
+        archived = self.client.post(
+            f"/api/contracts/{contract_id}/archive", json={}, headers=self.headers
+        )
+        self.assertEqual(archived.status_code, 200)
+        self.assertEqual(
+            self.client.patch(f"/api/contracts/{contract_id}", json={"title": "수정"}, headers=self.headers).status_code,
+            404,
+        )
+        self.assertEqual(
+            other.post(f"/api/contracts/{contract_id}/restore", json={}, headers=other_headers).status_code,
+            404,
+        )
+
+        restored = self.client.post(
+            f"/api/contracts/{contract_id}/restore", json={}, headers=self.headers
+        )
+        self.assertEqual(restored.status_code, 200)
+
+        conn = psycopg2.connect(TEST_DSN)
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT title,premium,archived_at FROM crm.contracts WHERE id=%s AND owner_id=%s",
+                            (contract_id, USER1))
+                row = cur.fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(row[0], "수정 상품")
+        self.assertEqual(float(row[1]), 150000)
+        self.assertIsNone(row[2])
+
+    def test_contract_update_rejects_invalid_amounts(self):
+        conn = psycopg2.connect(TEST_DSN)
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "INSERT INTO crm.contracts(owner_id,contract_type,status) VALUES(%s,'진성계약','정상유지') RETURNING id",
+                        (USER1,),
+                    )
+                    contract_id = str(cur.fetchone()[0])
+        finally:
+            conn.close()
+        response = self.client.patch(
+            f"/api/contracts/{contract_id}",
+            json={"premium": -1},
+            headers=self.headers,
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_custom_field_crud_values_and_display_controls(self):
         customer = self.create_customer()
