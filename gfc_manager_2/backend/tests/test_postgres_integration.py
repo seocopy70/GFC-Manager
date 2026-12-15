@@ -76,7 +76,7 @@ class PostgresCrmIntegrationTests(unittest.TestCase):
         try:
             with conn:
                 with conn.cursor() as cur:
-                    cur.execute("TRUNCATE crm.consultations,crm.customer_phones,crm.customers CASCADE")
+                    cur.execute("TRUNCATE crm.contracts,crm.consultations,crm.customer_phones,crm.customers CASCADE")
         finally:
             conn.close()
         self.client = self.make_client(TOKEN1)
