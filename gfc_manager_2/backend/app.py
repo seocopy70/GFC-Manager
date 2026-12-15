@@ -1,10 +1,10 @@
 """Independent GFC Manager 2.0 CRM API. No legacy app imports."""
-import os, re, hmac, hashlib
+import os, re, hmac, hashlib, json
 from contextlib import contextmanager
 from functools import wraps
 from uuid import UUID, uuid4
 import psycopg2
-from psycopg2.extras import RealDictCursor
+from psycopg2.extras import RealDictCursor, Json
 from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -140,35 +140,128 @@ def create_app():
         return jsonify(user=({"id":str(u["id"]),"username":u["username"],"email":u["email"]} if u else None),
                        csrfToken=(csrf(token) if u else None))
 
+    def contract_out(row):
+        item=out(row)
+        for key in ("premium","tp","surrender_value_16"):
+            if item.get(key) is not None: item[key]=float(item[key])
+        item["promotions"]=item.get("promotions") or []
+        item["is_archived"]=bool(item.get("archived_at"))
+        return item
+
     @app.get("/api/contracts")
     @login_required()
-    def list_legacy_contracts():
-        """Read the canonical GFC contracts; never write to the legacy database."""
+    def list_contracts():
+        """Import missing legacy contracts into GFC2, then serve the GFC2-owned working copy."""
         with gfc_data_db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,user_id,contract_type,status,termination_month,product_group,
+                cur.execute("""SELECT id,contract_type,status,termination_month,product_group,
                     client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
-                    promotions,memo,is_deleted,created_at,deleted_at
-                    FROM public.contracts
-                    WHERE user_id=%s AND is_deleted=FALSE
-                    ORDER BY created_at DESC,id""", (g.user["id"],))
-                rows = cur.fetchall()
-        contracts = []
-        for row in rows:
-            item = dict(row)
-            for key in ("id", "user_id"):
-                if item.get(key) is not None:
-                    item[key] = str(item[key])
-            for key in ("premium", "tp", "surrender_value_16"):
-                if item.get(key) is not None:
-                    item[key] = float(item[key])
-            for key in ("start_date", "created_at", "deleted_at"):
-                if item.get(key) is not None and hasattr(item[key], "isoformat"):
-                    item[key] = item[key].isoformat()
-            item["promotions"] = item.get("promotions") or []
-            item["is_deleted"] = bool(item.get("is_deleted"))
-            contracts.append(item)
-        return jsonify(contracts=contracts, source="gfc_manager_db", access="read_only")
+                    promotions,memo,created_at
+                    FROM public.contracts WHERE user_id=%s AND is_deleted=FALSE
+                    ORDER BY created_at DESC,id""",(g.user["id"],))
+                source_rows=cur.fetchall()
+        with db() as conn:
+            with conn.cursor() as cur:
+                for source in source_rows:
+                    promo=source.get("promotions") or []
+                    if isinstance(promo,str):
+                        try: promo=json.loads(promo)
+                        except (TypeError,ValueError): promo=[]
+                    cur.execute("""INSERT INTO crm.contracts
+                        (owner_id,source_contract_id,contract_type,status,termination_month,product_group,
+                         client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
+                         promotions,memo,source_created_at)
+                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        ON CONFLICT(owner_id,source_contract_id) WHERE source_contract_id IS NOT NULL
+                        DO NOTHING""",(
+                        g.user["id"],str(source["id"]),source.get("contract_type") or "",
+                        source.get("status") or "",source.get("termination_month"),source.get("product_group"),
+                        source.get("client"),source.get("company"),source.get("title"),source.get("start_date"),
+                        source.get("premium") or 0,source.get("payment_years") or 20,source.get("tp") or 0,
+                        source.get("surrender_value_16") or 0,Json(promo),source.get("memo"),source.get("created_at")))
+                archived=request.args.get("archived","false").lower() in ("1","true","yes")
+                cur=conn.cursor(cursor_factory=RealDictCursor)
+                cur.execute("""SELECT id,source_contract_id,contract_type,status,termination_month,product_group,
+                    client,company,title,start_date,premium,payment_years,tp,surrender_value_16,promotions,
+                    memo,created_at,updated_at,archived_at
+                    FROM crm.contracts WHERE owner_id=%s AND
+                    ((%s=TRUE AND archived_at IS NOT NULL) OR (%s=FALSE AND archived_at IS NULL))
+                    ORDER BY COALESCE(archived_at,updated_at) DESC,id""",
+                    (g.user["id"],archived,archived))
+                rows=[contract_out(x) for x in cur.fetchall()]
+        return jsonify(contracts=rows,source="gfc2_contract_workspace",
+                       legacy_source="gfc_manager_db",legacy_access="read_only",archived=archived)
+
+    @app.patch("/api/contracts/<contract_id>")
+    @login_required(True)
+    def update_contract(contract_id):
+        cid=as_uuid(contract_id); d=data()
+        if not cid: return jsonify(error="계약 ID 형식이 올바르지 않습니다."),400
+        allowed={"contract_type","status","termination_month","product_group","client","company",
+                 "title","start_date","premium","payment_years","tp","surrender_value_16","promotions","memo"}
+        values={k:d[k] for k in allowed if k in d}
+        if not values: return jsonify(error="수정할 항목이 없습니다."),400
+        for key in ("contract_type","status","product_group","client","company","title","termination_month"):
+            if key in values and values[key] is not None:
+                values[key]=str(values[key]).strip()
+                if len(values[key])>300: return jsonify(error="입력값이 너무 깁니다."),400
+        if "start_date" in values:
+            v=values["start_date"]
+            if v in ("",None): values["start_date"]=None
+            elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}",str(v)):
+                return jsonify(error="계약일 형식을 확인해주세요."),400
+        for key in ("premium","tp","surrender_value_16"):
+            if key in values:
+                try: values[key]=float(values[key])
+                except (TypeError,ValueError): return jsonify(error="금액은 숫자로 입력해주세요."),400
+                if values[key]<0 or values[key]>999999999999: return jsonify(error="금액 범위를 확인해주세요."),400
+        if "payment_years" in values:
+            try: values["payment_years"]=int(values["payment_years"])
+            except (TypeError,ValueError): return jsonify(error="납입기간을 확인해주세요."),400
+            if not 1<=values["payment_years"]<=100: return jsonify(error="납입기간은 1~100년입니다."),400
+        if "promotions" in values:
+            if not isinstance(values["promotions"],list) or len(values["promotions"])>100:
+                return jsonify(error="프로모션 입력 형식이 올바르지 않습니다."),400
+            values["promotions"]=Json(values["promotions"])
+        if "memo" in values and values["memo"] is not None and len(str(values["memo"]))>20000:
+            return jsonify(error="메모는 20,000자 이내로 입력해주세요."),400
+        cols=sorted(values)
+        sets=", ".join(f"{k}=%s" for k in cols)
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(f"""UPDATE crm.contracts SET {sets},updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND archived_at IS NULL
+                    RETURNING id,source_contract_id,contract_type,status,termination_month,product_group,
+                    client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
+                    promotions,memo,created_at,updated_at,archived_at""",
+                    (*[values[k] for k in cols],cid,g.user["id"]))
+                row=cur.fetchone()
+        if not row: return jsonify(error="활성 계약을 찾을 수 없습니다."),404
+        return jsonify(contract=contract_out(row))
+
+    @app.post("/api/contracts/<contract_id>/archive")
+    @login_required(True)
+    def archive_contract(contract_id):
+        cid=as_uuid(contract_id)
+        if not cid: return jsonify(error="계약 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.contracts SET archived_at=now(),updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND archived_at IS NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="보관할 활성 계약을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
+    @app.post("/api/contracts/<contract_id>/restore")
+    @login_required(True)
+    def restore_contract(contract_id):
+        cid=as_uuid(contract_id)
+        if not cid: return jsonify(error="계약 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.contracts SET archived_at=NULL,updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND archived_at IS NOT NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="복원할 보관 계약을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
 
     @app.get("/api/customers")
     @login_required()
