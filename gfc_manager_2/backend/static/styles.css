@@ -235,3 +235,6 @@ tbody td strong{font-size:13px;color:#263653}
   .top-tabs{gap:2px}
   .top-tab,.settings-tab{padding:9px 11px;font-size:12px}
 }
+
+/* Keyboard navigation: keep the active view and focus target visually clear. */
+.top-tab:focus-visible,.settings-tab:focus-visible{outline:3px solid #8ea8f2;outline-offset:2px}
