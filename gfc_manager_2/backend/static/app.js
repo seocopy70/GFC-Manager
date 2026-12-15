@@ -491,14 +491,16 @@ function switchView(view){
 }
 document.addEventListener("click",e=>{
  const nav=e.target.closest("[data-view]");if(nav){switchView(nav.dataset.view);return;}
+ const openButton=e.target.closest("[data-open-customer]");if(openButton){openCustomer(openButton.dataset.openCustomer);return;}
+ const closeButton=e.target.closest("[data-close]");if(closeButton){close(closeButton.dataset.close);return;}
+ const tab=e.target.closest("[data-tab]");if(tab){switchTab(tab.dataset.tab);return;}
+ const end=e.target.closest("[data-end-phone]");if(end){endPhone(end.dataset.endPhone);return;}
  const move=e.target.closest("[data-move], [data-delete-field]");if(move){changeCustomField(move);return;}
- 
  const editContract=e.target.closest("[data-edit-contract]");if(editContract){openContractEdit(editContract.dataset.editContract);return;}
  const archive=e.target.closest("[data-archive-contract]");if(archive){archiveContract(archive.dataset.archiveContract);return;}
  const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
  const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
  const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
- const detailClose=e.target.closest("[data-detail-month]");if(detailClose){renderDashboardDetail(state.detailType,Number(detailClose.dataset.detailMonth));return;}
  const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$("[data-flow]").forEach(x=>x.classList.toggle("active",x===flow));renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
