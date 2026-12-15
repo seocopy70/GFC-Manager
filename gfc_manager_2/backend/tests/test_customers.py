@@ -150,6 +150,13 @@ class CustomerApiTests(unittest.TestCase):
         self.assertIn('id="self-contract-analysis"', html)
         self.assertIn('id="chart-range"', html)
         self.assertIn('id="safety-new-premium"', html)
+        self.assertIn('data-view="dashboard"', html)
+        self.assertIn('data-view="customers"', html)
+        self.assertIn('data-view="contracts"', html)
+        self.assertIn('data-view="fields"', html)
+        self.assertIn('id="show-archived-contracts"', html)
+        self.assertIn('id="contract-edit-form"', html)
+        self.assertIn('data-restore-contract', html + "data-restore-contract")
 
     def test_contract_route_requires_login(self):
         self.assertEqual(self.client.get("/api/contracts").status_code, 401)
