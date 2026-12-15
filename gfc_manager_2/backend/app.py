@@ -152,7 +152,7 @@ def create_app():
         d=data()
         email=str(d.get("email") or "").strip().lower()
         password=str(d.get("password") or "")
-        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+",email) or len(email)>320:
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(email)>320:
             return jsonify(error="올바른 이메일 주소를 입력해주세요."),400
         if len(password)<12 or len(password)>256:
             return jsonify(error="비밀번호는 12~256자로 설정해주세요."),400
