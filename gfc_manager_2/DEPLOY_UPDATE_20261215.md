@@ -117,10 +117,11 @@ The completed GFC2 application is designed to run without the legacy GFC app, le
    - `004_gfc2_contract_workspace.sql`
    - `005_local_auth.sql`
 2. On the App VM, load the GFC2 environment and run `gfc_manager_2/db/bootstrap_local_data.py`. It reads only explicit allowlisted columns from legacy `app_users` and `contracts`, and writes local account identities and contract rows to GFC2. It does not read password hashes or resident-registration-number data. It is idempotent and does not overwrite existing GFC2 contract edits.
-3. Set a new local password with `gfc_manager_2/backend/set_local_password.py --username <username-or-email>`.
-4. Verify imported account and contract counts and sign in to GFC2.
-5. Remove `GFC2_AUTH_DATABASE_URL` and `GFC2_GFC_DATABASE_URL` from the GFC2 service environment. Rotate `GFC2_SECRET_KEY` to a new random value and keep `GFC2_DATABASE_URL` pointed only at `gfc2_development_db`.
-6. Restart GFC2. At this point the app has no runtime connection to either legacy database or the mydb app/database.
+3. Run `gfc_manager_2/db/migrate_mydb_customers.py` once more as the final CRM data sync. It reads the current mydb customer/memo/custom-field data and now validates the owner against the local `auth.users` table. This is also idempotent and updates the existing deterministic customer IDs.
+4. Set a new local password with `gfc_manager_2/backend/set_local_password.py --username <username-or-email>`.
+5. Verify imported account, contract and customer counts and sign in to GFC2.
+6. Remove `GFC2_AUTH_DATABASE_URL`, `GFC2_GFC_DATABASE_URL`, and `GFC2_MYDB_SOURCE_URL` from the GFC2 service environment. Rotate `GFC2_SECRET_KEY` to a new random value and keep `GFC2_DATABASE_URL` pointed only at `gfc2_development_db`.
+7. Restart GFC2. At this point the app has no runtime connection to either legacy database or the mydb app/database.
 
 ### Dashboard drill-down
 - Home now has clickable monthly income, self-contract expense and net-profit KPI cards.
@@ -134,3 +135,30 @@ The completed GFC2 application is designed to run without the legacy GFC app, le
 ### Current safety boundary
 - No production GFC, mydb, or legacy database schema/data is modified by these changes.
 - Do not switch the existing production apps or DNS to GFC2 until one-time migration, local password setup, CI, Oracle dev verification and financial parity review all pass.
+
+
+### Suggested one-time import commands
+
+After applying migrations 004 and 005 on the DB VM, run the following on the App VM. These commands import into `gfc2_development_db` only; do not point `GFC2_DATABASE_URL` at a production database.
+
+```bash
+cd /opt/gfc-manager-2
+sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/db/bootstrap_local_data.py'
+sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/db/migrate_mydb_customers.py'
+sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/backend/set_local_password.py --username <GFC2_LOGIN_NAME>'
+```
+
+The password command prompts interactively; do not put the password on the command line or in shell history.
+
+Before removing the three one-time source DSNs, verify the imported rows on the DB VM:
+
+```sql
+SELECT count(*) AS local_accounts FROM auth.users;
+SELECT count(*) AS active_contracts FROM crm.contracts WHERE archived_at IS NULL;
+SELECT count(*) AS archived_contracts FROM crm.contracts WHERE archived_at IS NOT NULL;
+SELECT count(*) AS customers FROM crm.customers WHERE deleted_at IS NULL;
+SELECT count(*) AS consultations FROM crm.consultations;
+SELECT count(*) AS custom_fields FROM crm.custom_fields;
+```
+
+The counts should be compared to the latest source counts at the time of the final sync, not treated as fixed expected totals.
