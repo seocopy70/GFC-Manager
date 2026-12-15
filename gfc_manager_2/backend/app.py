@@ -10,7 +10,7 @@ from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash
 
-COOKIE = os.getenv("GFC2_SESSION_COOKIE", "gfc2_session")
+COOKIE = "gfc2_session"
 FIELDS = {"name", "email", "address", "category", "source"}
 
 @contextmanager
@@ -108,7 +108,7 @@ def create_app():
     @app.get("/api/health")
     def health(): return jsonify(status="ok",application="gfc-manager-2.0",database="not_checked")
 
-        @app.post("/api/auth/login")
+    @app.post("/api/auth/login")
     def login():
         if not valid_origin(): return jsonify(error="요청 출처를 확인할 수 없습니다."),403
         d=data()
