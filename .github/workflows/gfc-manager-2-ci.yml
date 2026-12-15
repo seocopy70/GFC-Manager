@@ -65,7 +65,11 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/002_preserve_mydb_customer_data.sql
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/003_custom_fields_and_financial_settings.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/004_gfc2_contract_workspace.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/005_local_auth.sql
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name IN ('customers','customer_phones','consultations')")" = "3"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name='contracts'")" = "1"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='auth' AND table_name IN ('users','sessions')")" = "2"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM pg_indexes WHERE schemaname='crm' AND indexname IN ('uq_crm_phone_current_per_customer','uq_crm_phone_primary_per_customer')")" = "2"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.columns WHERE table_schema='crm' AND table_name='custom_fields' AND column_name IN ('show_in_form','show_in_list')")" = "2"
           test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name='user_financial_settings'")" = "1"
