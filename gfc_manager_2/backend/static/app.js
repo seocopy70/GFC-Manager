@@ -326,6 +326,45 @@ async function loadDashboard(){
   if(state.cashflowChart){state.cashflowChart.destroy();state.cashflowChart=null;}
  }
 }
+function buildPlannerBonusRows(targetDate,contracts,calculatedTotal){
+ const [joinYear,joinMonth]=(state.joinDate||"2025-01").split("-").map(Number);
+ const productionDate=new Date(targetDate.getFullYear(),targetDate.getMonth()-1,1);
+ const beforeJoin=productionDate.getFullYear()<joinYear||(productionDate.getFullYear()===joinYear&&productionDate.getMonth()<joinMonth-1);
+ if(beforeJoin)return calculatedTotal?[{label:"위촉 이전/기타 계산 잔액",amount:calculatedTotal}]:[];
+ const tenure=GfcAdvancedEngine.calculateTenureMonth(state.joinDate,productionDate);
+ let newTp=0;
+ contracts.forEach(c=>{
+  if(c.status!=="정상유지")return;
+  const start=new Date(c.startDate);
+  if(start.getFullYear()===productionDate.getFullYear()&&start.getMonth()===productionDate.getMonth())newTp+=Number(c.tp)||0;
+ });
+ const rows=[];
+ if(tenure<=24){
+  const settlement=GfcAdvancedEngine.getSettlementFee(tenure,newTp);
+  const totalSupport=GfcAdvancedEngine.getNewPlannerSupport(tenure,newTp);
+  rows.push({label:"신인 기본 정착수수료",amount:settlement});
+  rows.push({label:"신인 업적 성과보너스",amount:totalSupport-settlement});
+ }else{
+  const params=GfcAdvancedEngine.getClubBonusParams(state.clubTier);
+  const senior=GfcAdvancedEngine.calculateSeniorPerformanceBonus(newTp,state.clubTier);
+  const achievement=newTp>=300000?newTp*2:newTp*.7;
+  const club=Math.min(5000000,newTp*params.rate);
+  const master=Math.max(0,senior-Math.round(achievement)-Math.round(club));
+  rows.push({label:"시니어 업적분",amount:Math.round(achievement)});
+  rows.push({label:"시니어 "+params.name+" 클럽분",amount:Math.round(club)});
+  if(master>0)rows.push({label:"초과 명인보너스",amount:master});
+ }
+ const retention=GfcAdvancedEngine.calculateRetentionBonus(contracts,state.joinDate,productionDate);
+ const education=(targetDate.getFullYear()===joinYear&&targetDate.getMonth()===joinMonth-1)?800000:0;
+ const clawback=GfcAdvancedEngine.calculateNewPlannerBonusClawback(contracts,state.joinDate,targetDate);
+ if(retention)rows.push({label:"신인 유지보너스",amount:retention});
+ if(education)rows.push({label:"GFC 교육비 (등록월 1회)",amount:education});
+ if(clawback)rows.push({label:"신인성과보너스 환수",amount:-clawback});
+ const sum=rows.reduce((total,row)=>total+row.amount,0);
+ const difference=Math.round(calculatedTotal-sum);
+ if(difference!==0)rows.push({label:"엔진 집계 보정분",amount:difference});
+ return rows;
+}
 function openDashboardDetail(type){
  state.detailType=type;
  state.detailMonthIndex=state.pastMonths||0;
@@ -344,6 +383,7 @@ function renderDashboardDetail(type,monthIndex){
  let commission=0,promotion=0,clawback=0,deduction=0,contractNet=0;
  schedules.forEach(({item})=>{commission+=Number(item.commissionIncome)||0;promotion+=Number(item.promoIncome)||0;clawback+=Number(item.clawbackAmount)||0;deduction+=Number(item.employmentInsDeduction)||0;contractNet+=Number(item.netIncome)||0;});
  const plannerBonus=Math.round((Number(month.totalIncome)||0)-contractNet);
+ const plannerRows=buildPlannerBonusRows(targetDate,contracts,plannerBonus);
  const title=({income:"수수료·프로모션·보너스 상세",expense:"자기계약 보험료 지출 상세",net:"월별 순손익 상세"})[type]||"월별 상세";
  $("#dashboard-detail-title").textContent=title;
  $("#dashboard-detail-subtitle").textContent=month.monthLabel+" · GFC2 계약 데이터 기준";
@@ -358,7 +398,8 @@ function renderDashboardDetail(type,monthIndex){
   const start=new Date(c.startDate),elapsed=(targetDate.getFullYear()-start.getFullYear())*12+(targetDate.getMonth()-start.getMonth());
   return '<article class="detail-contract-row"><div class="detail-contract-heading"><div><span class="contract-type-pill self">자기계약</span><strong>'+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.client||"")+' · '+esc(c.company||"")+' · '+(elapsed+1)+'회차 납입</small></div><strong class="negative">-'+money(item.premiumExpense)+'</strong></div><div class="detail-breakdown"><span>월 보험료 <b>'+money(c.premium)+'</b></span><span>납입기간 <b>'+c.paymentYears+'년</b></span><span>상태 <b>'+esc(c.status)+'</b></span></div></article>';
  }).join("");
- const incomeSection='<section class="detail-section"><h3>수입 구성</h3><div class="detail-total-line"><span>계약별 수수료</span><strong>'+money(commission)+'</strong></div><div class="detail-total-line"><span>프로모션</span><strong>'+money(promotion)+'</strong></div><div class="detail-total-line"><span>위촉 지원금·성과/유지 보너스 등</span><strong>'+money(plannerBonus)+'</strong></div><div class="detail-total-line"><span>계약별 환수</span><strong class="negative">-'+money(clawback)+'</strong></div><div class="detail-total-line"><span>고용보험 공제</span><strong class="negative">-'+money(deduction)+'</strong></div><div class="detail-total-line grand"><span>공제 후 총수입</span><strong>'+money(month.totalIncome)+'</strong></div><div class="detail-contract-list">'+(incomeRows||'<p class="empty">해당 월에 수수료·프로모션이 발생한 계약이 없습니다.</p>')+'</div></section>';
+ const plannerHtml=plannerRows.map(r=>'<div class="detail-total-line"><span>'+esc(r.label)+'</span><strong class="'+(r.amount<0?"negative":"")+'">'+(r.amount<0?"−":"+")+money(Math.abs(r.amount))+'</strong></div>').join("");
+ const incomeSection='<section class="detail-section"><h3>수입 구성</h3><div class="detail-total-line"><span>계약별 수수료</span><strong>'+money(commission)+'</strong></div><div class="detail-total-line"><span>프로모션</span><strong>'+money(promotion)+'</strong></div>'+plannerHtml+'<div class="detail-total-line"><span>계약별 환수</span><strong class="negative">-'+money(clawback)+'</strong></div><div class="detail-total-line"><span>고용보험 공제</span><strong class="negative">-'+money(deduction)+'</strong></div><div class="detail-total-line grand"><span>공제 후 총수입</span><strong>'+money(month.totalIncome)+'</strong></div><div class="detail-contract-list">'+(incomeRows||'<p class="empty">해당 월에 수수료·프로모션이 발생한 계약이 없습니다.</p>')+'</div></section>';
  const expenseSection='<section class="detail-section"><h3>자기계약 보험료</h3><div class="detail-contract-list">'+(expenseRows||'<p class="empty">해당 월에 납입 중인 자기계약이 없습니다.</p>')+'</div><div class="detail-total-line grand"><span>월 보험료 지출 합계</span><strong class="negative">-'+money(month.selfExpense)+'</strong></div></section>';
  let cumulativeIncome=0,cumulativeExpense=0,cumulativeNet=0;
  for(let i=0;i<=idx;i++){cumulativeIncome+=Number(rows[i].totalIncome)||0;cumulativeExpense+=Number(rows[i].selfExpense)||0;cumulativeNet+=Number(rows[i].netProfit)||0;}
