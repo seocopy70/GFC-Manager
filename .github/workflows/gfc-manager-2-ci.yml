@@ -60,6 +60,8 @@ jobs:
           grep -F 'MIGRATION="${SCRIPT_DIR}/migrations/001_crm_baseline.sql"' gfc_manager_2/db/bootstrap_dev_db.sh
           grep -F 'ALTER ROLE gfc2_dev LOGIN' gfc_manager_2/db/bootstrap_dev_db.sh
           grep -F 'GRANT SELECT (id, username, email, is_active)' gfc_manager_2/db/grant_auth_readonly.sql
+      - name: GFC2 dashboard layout regression tests
+        run: python gfc_manager_2/tests/dashboard_ui_test.py
       - name: Apply isolated CRM migration
         run: |
           psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
