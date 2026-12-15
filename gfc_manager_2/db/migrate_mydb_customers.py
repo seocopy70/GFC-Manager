@@ -4,7 +4,7 @@
 Required environment:
   GFC2_MYDB_SOURCE_URL  read-only connection to mydb
   GFC2_DATABASE_URL     gfc2_development_db / gfc2_dev
-  GFC2_AUTH_DATABASE_URL existing GFC auth DB read-only (owner validation)
+  auth.users              local GFC2 account identities (owner validation)
 
 No RRN column is selected. Source values are never printed.
 """
@@ -36,9 +36,8 @@ def connect(name):
     return psycopg2.connect(dsn, connect_timeout=10, application_name="gfc2-mydb-migration")
 
 def main():
-    with closing(connect("GFC2_MYDB_SOURCE_URL")) as src, closing(connect("GFC2_DATABASE_URL")) as dst, closing(connect("GFC2_AUTH_DATABASE_URL")) as auth:
+    with closing(connect("GFC2_MYDB_SOURCE_URL")) as src, closing(connect("GFC2_DATABASE_URL")) as dst:
         src.set_session(readonly=True, autocommit=True)
-        auth.set_session(readonly=True, autocommit=True)
         dst.autocommit = False
 
         with src.cursor(cursor_factory=RealDictCursor) as cur:
@@ -63,8 +62,8 @@ def main():
             raise RuntimeError("Source customers have multiple owners; manual owner mapping is required.")
         owner_id = next(iter(owners))
 
-        with auth.cursor() as cur:
-            cur.execute("SELECT 1 FROM public.app_users WHERE id=%s AND is_active=TRUE", (owner_id,))
+        with dst.cursor() as cur:
+            cur.execute("SELECT 1 FROM auth.users WHERE id=%s AND is_active=TRUE", (owner_id,))
             if cur.fetchone() is None:
                 raise RuntimeError("Source owner does not match an active GFC login account; migration stopped.")
 
