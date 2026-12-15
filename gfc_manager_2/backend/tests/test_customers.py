@@ -203,8 +203,8 @@ class CustomerApiTests(unittest.TestCase):
         self.assertIn("출처", response.get_json()["error"])
 
     def test_write_requires_csrf_token(self):
-        self.client.set_cookie("gfc_session", "test-session-token")
-        with patch.object(crm_app, "auth_db", fake_auth_db):
+        self.client.set_cookie("gfc2_session", "test-session-token")
+        with patch.object(crm_app, "db", fake_auth_db):
             response = self.client.post(
                 "/api/customers",
                 json={"name": "테스트"},
