@@ -93,7 +93,7 @@
           <tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
         </div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
-        <p class="form-hint">기존 GFC 계약은 최초 동기화 시 GFC2 작업공간으로 복사됩니다. 이후 수정·보관·복원은 GFC2 DB에서만 처리하며 기존 운영 DB는 변경하지 않습니다.</p>
+        <p class="form-hint">GFC2 독립 DB에 저장된 계약입니다. 수정·보관·복원은 GFC2 내부에서만 처리됩니다.</p>
       </section>
       
       <section id="settings-view" class="settings-view" hidden>
@@ -108,7 +108,7 @@
             </select></label>
             <button class="button primary small" id="save-dashboard-settings">설정 저장</button>
           </div>
-          <span id="dashboard-source" class="form-hint">기존 GFC 계약 원본 읽기 전용 · 계산 결과는 원본과 대조 중</span>
+          <span id="dashboard-source" class="form-hint">GFC2 자체 계약 데이터 · 원본 수치 대조는 별도 검증 중</span>
         </div>
 
 </div>
