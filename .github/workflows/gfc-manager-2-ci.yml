@@ -51,7 +51,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Python, JavaScript and shell syntax
         run: |
-          python -m py_compile gfc_manager_2/backend/app.py gfc_manager_2/backend/set_local_password.py gfc_manager_2/db/bootstrap_local_data.py
+          python -m py_compile gfc_manager_2/backend/app.py gfc_manager_2/backend/set_local_password.py gfc_manager_2/db/bootstrap_local_data.py gfc_manager_2/db/migrate_mydb_customers.py
           node --check gfc_manager_2/backend/static/app.js
           node --check gfc_manager_2/backend/static/js/financial-engine.js
           node gfc_manager_2/tests/financial-engine.test.js
