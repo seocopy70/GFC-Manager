@@ -167,7 +167,7 @@ def create_app():
         item["is_archived"]=bool(item.get("archived_at"))
         return item
 
-        @app.get("/api/contracts")
+    @app.get("/api/contracts")
     @login_required()
     def list_contracts():
         archived=request.args.get("archived","false").lower() in ("1","true","yes")
