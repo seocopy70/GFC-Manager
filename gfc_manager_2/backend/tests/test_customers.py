@@ -153,24 +153,27 @@ class CustomerApiTests(unittest.TestCase):
         self.assertIn('data-view="dashboard"', html)
         self.assertIn('data-view="customers"', html)
         self.assertIn('data-view="contracts"', html)
-        self.assertIn('data-view="fields"', html)
+        self.assertIn('data-view="settings"', html)
         self.assertIn('id="show-archived-contracts"', html)
         self.assertIn('id="contract-edit-form"', html)
         self.assertIn('id="contract-edit-dialog"', html)
+        self.assertIn('id="dashboard-detail-dialog"', html)
+        self.assertIn('data-detail="income"', html)
+        self.assertIn('data-detail="expense"', html)
+        self.assertIn('data-detail="net"', html)
+        self.assertIn('id="login-dialog"', html)
 
     def test_contract_route_requires_login(self):
         self.assertEqual(self.client.get("/api/contracts").status_code, 401)
 
     def test_contract_route_reads_only_current_users_contracts(self):
-        self.client.set_cookie("gfc_session", "test-session-token")
-        with patch.object(crm_app, "auth_db", fake_auth_db), patch.object(
-            crm_app, "gfc_data_db", fake_gfc_data_db
-        ), patch.object(crm_app, "db", fake_contract_db):
+        self.client.set_cookie("gfc2_session", "test-session-token")
+        with patch.object(crm_app, "db", side_effect=[fake_auth_db(), fake_contract_db()]):
             response = self.client.get("/api/contracts")
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
         self.assertEqual(payload["source"], "gfc2_contract_workspace")
-        self.assertEqual(payload["legacy_access"], "read_only")
+        self.assertEqual(payload["legacy_access"], "none")
         self.assertEqual(len(payload["contracts"]), 1)
         self.assertEqual(payload["contracts"][0]["source_contract_id"], "contract-1")
         self.assertEqual(payload["contracts"][0]["premium"], 100000.0)
@@ -189,8 +192,8 @@ class CustomerApiTests(unittest.TestCase):
         self.assertIsNone(response.get_json()["csrfToken"])
 
     def test_write_requires_matching_origin(self):
-        self.client.set_cookie("gfc_session", "test-session-token")
-        with patch.object(crm_app, "auth_db", fake_auth_db):
+        self.client.set_cookie("gfc2_session", "test-session-token")
+        with patch.object(crm_app, "db", fake_auth_db):
             response = self.client.post(
                 "/api/customers",
                 json={"name": "테스트"},
