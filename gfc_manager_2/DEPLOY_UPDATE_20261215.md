@@ -85,3 +85,17 @@ curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
 - Production cutover remains prohibited until live comparison and explicit approval.
 
 실제 운영 전환은 별도 승인과 데이터/계산 결과 대조가 끝난 뒤에만 진행한다.
+
+
+## Contract workspace, archive/restore, and top navigation update
+
+- Added migration `004_gfc2_contract_workspace.sql` for the GFC2-owned `crm.contracts` working copy.
+- First contract-list load imports missing active legacy GFC contracts by source ID. Repeated sync is idempotent and does not overwrite GFC2 edits.
+- Existing GFC contract DB remains read-only. Contract edits, archive and restore operate only on `gfc2_development_db.crm.contracts`; no write permission was added to legacy GFC.
+- Added owner-scoped contract PATCH, archive and restore APIs. Archived contracts are excluded from active lists/dashboard inputs and can be restored from the archive tab.
+- Contract UI includes editable contract/customer/product/type/company/status/date/premium/payment years/TP/16th-round surrender value/promotions/memo fields, archive action and restore action.
+- Replaced the left sidebar with top navigation tabs 홈 / 고객 / 계약 and a separate 설정 button.
+- Added PostgreSQL integration tests for contract edit, archive, restore, invalid amounts and cross-owner access denial.
+- CI run 94 exposed an outdated unit test that still expected the old direct read-only contract API. The implementation now returns the GFC2 local working copy; that test has been updated to mock the import and local DB separately. A fresh CI run is required to confirm the fix.
+- Migration 004 has not yet been applied to the Oracle development DB. Apply it before deploying this branch.
+- Production GFC and mydb remain untouched.
