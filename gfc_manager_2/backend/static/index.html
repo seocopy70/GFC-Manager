@@ -35,7 +35,7 @@
             <div class="section-head"><div><h2>월별 수입·지출 현금흐름</h2><p>실제 과거 실적과 향후 예상 흐름 · 기존 GFC 계산 엔진</p></div>
               <label class="compact-select">예측 기간 <select id="chart-range"><option value="12">향후 12개월</option><option value="24" selected>향후 24개월</option><option value="36">향후 36개월</option></select></label>
             </div>
-            <div class="flow-tabs"><button class="flow-tab active" id="tab-all-flow" data-flow="all">전체 현금흐름</button><button class="flow-tab" id="tab-self-flow" data-flow="self">자기계약 전용 흐름</button></div>
+            <div class="flow-tabs"><button type="button" class="flow-tab active" id="tab-all-flow" data-flow="all" aria-pressed="true">전체 현금흐름</button><button type="button" class="flow-tab" id="tab-self-flow" data-flow="self" aria-pressed="false">자기계약 전용 흐름</button></div>
             <div class="dashboard-canvas"><canvas id="cashflowChart"></canvas></div>
           </article>
         </section>
@@ -127,9 +127,9 @@
     </main>
   </div>
 
-  <dialog id="login-dialog" class="modal login-modal">
+  <dialog id="login-dialog" class="modal login-modal" aria-labelledby="login-title">
     <form id="login-form" method="dialog">
-      <div class="login-brand"><span class="brand-mark">G</span><div><strong>GFC Manager 2.0</strong><small>독립 계정으로 로그인</small></div></div>
+      <div class="login-brand"><span class="brand-mark">G</span><div><strong id="login-title">GFC Manager 2.0</strong><small>독립 계정으로 로그인</small></div></div>
       <div class="notice modal-error hidden" role="alert"></div>
       <label>아이디 또는 이메일<input name="identity" autocomplete="username" required></label>
       <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
@@ -137,9 +137,9 @@
       <button type="button" class="text-button" id="open-signup">이메일로 새 계정 만들기</button>
     </form>
   </dialog>
-  <dialog id="signup-dialog" class="modal login-modal">
+  <dialog id="signup-dialog" class="modal login-modal" aria-labelledby="signup-title">
     <form id="signup-form" method="dialog">
-      <div class="login-brand"><span class="brand-mark">G</span><div><strong>새 계정 만들기</strong><small>이메일 주소로 가입합니다</small></div></div>
+      <div class="login-brand"><span class="brand-mark">G</span><div><strong id="signup-title">새 계정 만들기</strong><small>이메일 주소로 가입합니다</small></div></div>
       <div class="notice modal-error hidden" role="alert"></div>
       <label>이메일<input name="email" type="email" autocomplete="email" maxlength="320" required></label>
       <label>비밀번호 <small>(12자 이상)</small><input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
@@ -149,13 +149,13 @@
       <p class="form-hint">현재는 이메일 주소를 계정 ID로 사용합니다. 이메일 인증 메일 발송은 아직 연결되지 않았습니다.</p>
     </form>
   </dialog>
-  <dialog id="dashboard-detail-dialog" class="modal dashboard-detail-modal">
+  <dialog id="dashboard-detail-dialog" class="modal dashboard-detail-modal" aria-labelledby="dashboard-detail-title">
     <div class="modal-head"><div><span class="eyebrow">MONTHLY FINANCIAL DETAIL</span><h2 id="dashboard-detail-title">월별 상세 내역</h2><p id="dashboard-detail-subtitle"></p></div><button type="button" class="icon-button" data-close="dashboard-detail-dialog" aria-label="닫기">×</button></div>
     <div id="dashboard-detail-body" class="dashboard-detail-body"></div>
   </dialog>
-  <dialog id="contract-edit-dialog" class="modal contract-edit-modal">
+  <dialog id="contract-edit-dialog" class="modal contract-edit-modal" aria-labelledby="contract-edit-title">
     <form id="contract-edit-form" method="dialog">
-      <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2>계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2 id="contract-edit-title">계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
       <div class="form-grid">
         <label>계약자<input name="client" maxlength="200"></label>
@@ -176,7 +176,7 @@
       <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
     </form>
   </dialog>
-  <dialog id="customer-dialog" class="modal">
+  <dialog id="customer-dialog" class="modal" aria-labelledby="customer-form-title">
     <form id="customer-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
@@ -194,7 +194,7 @@
     </form>
   </dialog>
 
-  <dialog id="detail-dialog" class="modal detail-modal">
+  <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
     <div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
@@ -220,8 +220,8 @@
     </section>
   </dialog>
 
-  <dialog id="confirm-dialog" class="modal confirm-modal">
-    <div class="modal-head"><div><span class="eyebrow">DUPLICATE CHECK</span><h2>기존 고객과 일치하는 정보가 있습니다</h2></div><button type="button" class="icon-button" data-close="confirm-dialog">×</button></div>
+  <dialog id="confirm-dialog" class="modal confirm-modal" aria-labelledby="confirm-title">
+    <div class="modal-head"><div><span class="eyebrow">DUPLICATE CHECK</span><h2 id="confirm-title">기존 고객과 일치하는 정보가 있습니다</h2></div><button type="button" class="icon-button" data-close="confirm-dialog">×</button></div>
     <p>아래 후보를 확인하세요. 동명이인 또는 전화번호 공유일 수 있으므로 자동으로 병합하지 않습니다.</p>
     <div class="notice modal-error hidden" role="alert"></div>
     <div id="confirm-candidates" class="candidate-list"></div>
