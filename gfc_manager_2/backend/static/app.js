@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -42,19 +42,65 @@ async function init(){
     await loadCustomFieldSettings();
   } catch(e){ showError(e); }
 }
-async function loadContracts(){
+async function loadContracts(archived=state.contractArchived){
+  state.contractArchived=!!archived;
   const status=$("#contract-connection-status");
   try {
-    const result=await api("api/contracts");
-    state.contracts=result.contracts||[];
-    status.textContent="연결됨 · "+state.contracts.length+"건";
-    $("#contract-rows").innerHTML=state.contracts.length?state.contracts.map(x=>`<tr><td><strong>${esc(x.client||"고객 미기재")}</strong></td><td>${esc(x.title||"상품명 미기재")}</td><td>${esc(x.contract_type||"—")}</td><td>${esc(x.company||"—")}</td><td>${Number(x.premium||0).toLocaleString("ko-KR")}원</td><td>${esc(x.status||"—")}</td><td>${date(x.start_date)}</td></tr>`).join(""):'<tr><td colspan="7" class="empty">조회된 계약이 없습니다.</td></tr>';
-    $("#contract-mobile-rows").innerHTML=state.contracts.length?state.contracts.map(x=>`<article class="history-row"><div><strong>${esc(x.client||"고객 미기재")} · ${esc(x.title||"상품명 미기재")}</strong><small>${esc(x.contract_type||"—")} · ${Number(x.premium||0).toLocaleString("ko-KR")}원 · ${esc(x.status||"—")}</small></div></article>`).join(""):'<div class="empty">조회된 계약이 없습니다.</div>';
+    const result=await api("api/contracts"+(archived?"?archived=true":""));
+    if(archived) state.archivedContracts=result.contracts||[];
+    else state.contracts=result.contracts||[];
+    status.textContent="GFC2 작업공간 · "+(archived?state.archivedContracts.length:state.contracts.length)+"건";
+    $("#show-active-contracts").classList.toggle("active",!archived);
+    $("#show-archived-contracts").classList.toggle("active",archived);
+    $("#archived-contract-count").textContent=state.archivedContracts.length?"("+state.archivedContracts.length+")":"";
+    renderContracts();
   } catch(e) {
-    status.textContent="연결 설정 필요";
-    $("#contract-rows").innerHTML='<tr><td colspan="7" class="empty">기존 GFC DB 읽기 전용 연결을 설정한 뒤 조회할 수 있습니다.</td></tr>';
-    $("#contract-mobile-rows").innerHTML='<div class="empty">기존 GFC DB 연결 설정이 필요합니다.</div>';
+    status.textContent="계약 DB 연결 확인 필요";
+    $("#contract-rows").innerHTML='<tr><td colspan="8" class="empty">계약 목록을 불러오지 못했습니다: '+esc(e.message)+'</td></tr>';
+    $("#contract-mobile-rows").innerHTML='<div class="empty">계약 목록을 불러오지 못했습니다.</div>';
   }
+}
+function renderContracts(){
+  const rows=state.contractArchived?state.archivedContracts:state.contracts;
+  const action=(c)=>state.contractArchived
+    ?'<button class="button small restore-contract" type="button" data-restore-contract="'+esc(c.id)+'">되살리기</button>'
+    :'<button class="text-button" type="button" data-edit-contract="'+esc(c.id)+'">수정</button> <button class="text-button danger-text" type="button" data-archive-contract="'+esc(c.id)+'">삭제</button>';
+  $("#contract-rows").innerHTML=rows.length?rows.map(c=>'<tr><td><strong>'+esc(c.client||"고객 미기재")+'</strong></td><td>'+esc(c.title||"상품명 미기재")+'</td><td>'+esc(c.contract_type||"—")+'</td><td>'+esc(c.company||"—")+'</td><td>'+Number(c.premium||0).toLocaleString("ko-KR")+'원</td><td>'+esc(c.status||"—")+'</td><td>'+date(c.start_date)+'</td><td class="contract-actions">'+action(c)+'</td></tr>').join(""):'<tr><td colspan="8" class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</td></tr>';
+  $("#contract-mobile-rows").innerHTML=rows.length?rows.map(c=>'<article class="history-row contract-mobile-row"><div><strong>'+esc(c.client||"고객 미기재")+' · '+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.contract_type||"—")+' · '+Number(c.premium||0).toLocaleString("ko-KR")+'원 · '+esc(c.status||"—")+'</small><small>'+date(c.start_date)+'</small></div><div class="contract-actions">'+action(c)+'</div></article>').join(""):'<div class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</div>';
+}
+function openContractEdit(id){
+  const c=state.contracts.find(x=>x.id===id);if(!c)return;
+  state.editingContractId=id;
+  const f=$("#contract-edit-form");
+  for(const key of ["client","title","contract_type","company","product_group","status","premium","payment_years","tp","surrender_value_16","termination_month","memo"])f.elements[key].value=c[key]??"";
+  f.elements.start_date.value=(c.start_date||"").slice(0,10);
+  f.elements.promotions.value=JSON.stringify(c.promotions||[],null,2);
+  open("contract-edit-dialog");
+}
+async function submitContractEdit(e){
+  e.preventDefault();if(!state.editingContractId)return;
+  const f=$("#contract-edit-form"),d=formObject(f);
+  let promotions=[];
+  try{promotions=d.promotions.trim()?JSON.parse(d.promotions):[];}catch(_){showError(new Error("프로모션 정보는 올바른 JSON 배열로 입력해주세요."));return;}
+  if(!Array.isArray(promotions)){showError(new Error("프로모션 정보는 JSON 배열이어야 합니다."));return;}
+  const payload={...d,premium:Number(d.premium||0),payment_years:Number(d.payment_years||20),tp:Number(d.tp||0),surrender_value_16:Number(d.surrender_value_16||0),promotions};
+  try{
+    await api("api/contracts/"+state.editingContractId,{method:"PATCH",body:payload});
+    close("contract-edit-dialog");state.editingContractId=null;
+    await loadContracts(false);await loadDashboard();
+    notice("계약 정보를 저장했습니다.","success");
+  }catch(err){showError(err);}
+}
+async function archiveContract(id){
+  const c=state.contracts.find(x=>x.id===id);
+  if(!window.confirm("이 계약을 삭제하고 보관함으로 이동할까요? 보관함에서 언제든 되살릴 수 있습니다."))return;
+  try{await api("api/contracts/"+id+"/archive",{method:"POST",body:{}});await loadContracts(false);await loadDashboard();notice("계약을 보관함으로 이동했습니다.","success");}
+  catch(e){showError(e);}
+}
+async function restoreContract(id){
+  if(!window.confirm("이 계약을 현재 계약 목록으로 되살릴까요?"))return;
+  try{await api("api/contracts/"+id+"/restore",{method:"POST",body:{}});await loadContracts(true);notice("계약을 복원했습니다.","success");}
+  catch(e){showError(e);}
 }
 async function loadCustomers(){
   clearNotice();
@@ -201,7 +247,8 @@ document.addEventListener("click",async e=>{
 });
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
-$("#contract-refresh").addEventListener("click",loadContracts);
+$("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
+$("#contract-edit-form").addEventListener("submit",submitContractEdit);
 $("#search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(loadCustomers,250);});
 $("#customer-form").addEventListener("submit",e=>{e.preventDefault();submitCustomer(false);});
 $("#force-create").addEventListener("click",()=>submitCustomer(true));
@@ -324,7 +371,8 @@ async function changeCustomField(el){
 function switchView(view){
  const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],fields:["fields-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
- $$(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+ $(".top-tab[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+ $(".settings-tab").classList.toggle("active",view==="fields");
  $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",fields:"고객 항목 설정"})[view]||"GFC Manager 2.0";
  if(view==="dashboard")loadDashboard();if(view==="contracts")loadContracts();if(view==="fields")loadCustomFieldSettings();
 }
@@ -332,6 +380,10 @@ document.addEventListener("click",e=>{
  const nav=e.target.closest("[data-view]");if(nav){switchView(nav.dataset.view);return;}
  const move=e.target.closest("[data-move], [data-delete-field]");if(move){changeCustomField(move);return;}
  
+ const editContract=e.target.closest("[data-edit-contract]");if(editContract){openContractEdit(editContract.dataset.editContract);return;}
+ const archive=e.target.closest("[data-archive-contract]");if(archive){archiveContract(archive.dataset.archiveContract);return;}
+ const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
+ const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
  const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$("[data-flow]").forEach(x=>x.classList.toggle("active",x===flow));renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
