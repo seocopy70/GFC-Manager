@@ -13,6 +13,7 @@ if TEST_DSN:
     os.environ["GFC2_DATABASE_URL"] = TEST_DSN
 os.environ.setdefault("GFC2_SECRET_KEY", "integration-test-secret-key-longer-than-32-chars")
 os.environ.setdefault("GFC2_APP_ORIGIN", "https://gfc2-test.example")
+os.environ.setdefault("GFC2_COOKIE_SECURE", "0")
 
 from app import create_app, csrf
 
