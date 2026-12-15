@@ -96,7 +96,7 @@ curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
 - Contract UI includes editable contract/customer/product/type/company/status/date/premium/payment years/TP/16th-round surrender value/promotions/memo fields, archive action and restore action.
 - Replaced the left sidebar with top navigation tabs 홈 / 고객 / 계약 and a separate 설정 button.
 - Added PostgreSQL integration tests for contract edit, archive, restore, invalid amounts and cross-owner access denial.
-- The outdated direct-read-only contract unit test was updated for the GFC2-owned contract workspace. GitHub Actions run 124 (`49437191446`) — Python unit tests, Python/JS/shell syntax, migrations 001–005, legacy read-only grant checks, PostgreSQL integration tests (including local login/logout, contract edit/archive/restore/owner isolation) — PASS.
+- The outdated direct-read-only contract unit test was updated for the GFC2-owned contract workspace. GitHub Actions run 130 (`49437497262`) — Python unit tests, Python/JS/shell syntax, migrations 001–005, legacy read-only grant checks, PostgreSQL integration tests (including local login/logout, contract edit/archive/restore/owner isolation), and runtime legacy-DB-dependency assertions — PASS.
 - Migrations 004 and 005 have not yet been applied to the Oracle development DB. Apply them before deploying this branch and before running the one-time data import.
 - Production GFC and mydb remain untouched.
 
@@ -194,8 +194,8 @@ Open `https://gfc-man.duckdns.org/gfc2/` and sign in using the new GFC2 password
 
 ## Latest verification snapshot
 
-- GitHub Actions run 124: PASS (all steps completed successfully).
+- GitHub Actions run 130: PASS (all steps completed successfully).
 - Run covered current dashboard detail modal and planner bonus breakdown static assertions, local auth unit/integration tests, contract archive/edit/restore tests, SQL migrations 001–005, read-only legacy grant validation, and financial-engine baseline fixtures.
-- Latest application code tested by run 124 commit: `ada71a7351bf6e940768cae107bd04eab1bac99a`. Later changes were deployment documentation only.
+- Latest application code tested by run 130 commit: `0523ecc75e70f4996fef65397ba92e76ab64deef`. It includes the restored customer detail/modal/phone-history click handlers and contract-restore cache refresh.
 - Oracle development DB migration/import/deploy and browser-level validation remain NOT YET PERFORMED.
 - Live numerical parity with original GFC using the same real contract snapshot remains OPEN.
