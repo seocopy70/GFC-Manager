@@ -53,3 +53,49 @@
 @media(max-width:900px){.dashboard-primary-grid{grid-template-columns:1fr}.dashboard-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-secondary-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.dashboard-kpis{grid-template-columns:1fr 1fr}.dashboard-kpi{padding:12px;min-height:82px}.dashboard-kpi strong{font-size:17px}.dashboard-canvas{height:260px}.safety-recommendation{grid-template-columns:1fr}.dashboard-controls{align-items:flex-start}.planner-settings{width:100%}.planner-settings label{flex:1;min-width:125px}}
 .field-options-edit{min-width:0;width:100%;border:1px solid #e1e6ee;border-radius:6px;padding:7px 8px;font-size:10px;color:#536177}
+/* Top-level navigation replaces the permanent left sidebar. */
+.sidebar{display:none!important}
+.main{margin-left:0!important;max-width:1700px;margin-right:auto;margin-left:auto!important}
+.topbar{display:grid;grid-template-columns:minmax(190px,1fr) auto minmax(190px,1fr);gap:20px;align-items:center;padding-bottom:17px;border-bottom:1px solid #e7ebf2;margin-bottom:26px}
+.brand-inline{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-inline .brand-mark{flex:none}
+.brand-inline strong{display:block;font-size:15px;color:#1d2b43}
+.brand-inline small{display:block;font-size:10px;color:#7c899c;margin-top:3px}
+.top-tabs{display:flex;align-items:center;gap:6px;background:#edf1f7;padding:5px;border-radius:11px}
+.top-tab,.settings-tab{border:0;background:transparent;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:750;color:#66748a;cursor:pointer}
+.top-tab.active{background:white;color:#315bd1;box-shadow:0 2px 7px rgba(30,50,90,.09)}
+.user-area{justify-self:end;display:flex;align-items:center;gap:10px}
+.settings-tab{border:1px solid #dce3ed;background:white;padding:9px 13px;color:#59677d}
+.settings-tab.active{border-color:#9bb0ef;color:#315bd1;background:#f4f7ff}
+.contract-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:8px 0 16px}
+.contract-view-tabs{display:flex;gap:6px}
+.contract-view-tab{border:1px solid #e1e7ef;border-radius:8px;background:#f8fafc;padding:8px 14px;font-size:12px;font-weight:750;color:#68758a;cursor:pointer}
+.contract-view-tab.active{background:#eaf0ff;color:#315bd1;border-color:#b9c9f5}
+.contract-actions{white-space:nowrap}
+.contract-actions .button{padding:7px 10px}
+.text-button{border:0;background:transparent;color:#315bd1;font-size:11px;font-weight:750;padding:5px 7px;cursor:pointer}
+.danger-text{color:#d14b59}
+.restore-contract{background:#eaf8f2;color:#147b58;border:1px solid #c2e8d6}
+.contract-mobile-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.contract-mobile-row>div:first-child{min-width:0}
+.contract-edit-modal{width:min(760px,calc(100vw - 28px));max-height:90vh;overflow:auto}
+.contract-edit-modal .form-grid{margin-top:14px}
+.contract-edit-modal textarea{font:12px/1.5 ui-monospace,monospace}
+@media(max-width:850px){
+ .topbar{grid-template-columns:1fr auto;gap:12px}
+ .top-tabs{grid-column:1/-1;grid-row:2;justify-content:center;order:3}
+ .user-area{grid-column:2;grid-row:1}
+ .top-tab{flex:1}
+}
+@media(max-width:560px){
+ .main{padding:18px 13px 24px}
+ .topbar{margin-bottom:18px}
+ .brand-inline strong{font-size:13px}
+ .brand-inline .brand-mark{width:32px;height:32px}
+ .user-area{gap:6px}
+ .user-area>#user-name{display:none}
+ .top-tab{padding:9px 18px}
+ .contract-toolbar{align-items:flex-start}
+ .contract-mobile-row{align-items:flex-start;flex-direction:column}
+ .contract-actions{align-self:flex-end}
+}
