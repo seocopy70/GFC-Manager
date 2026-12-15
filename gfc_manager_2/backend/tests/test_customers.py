@@ -1,5 +1,6 @@
 import os
 import unittest
+from pathlib import Path
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -190,6 +191,13 @@ class CustomerApiTests(unittest.TestCase):
             self.client.post("/api/customers", json={"name": "테스트"}).status_code,
             401,
         )
+
+    def test_runtime_has_no_legacy_database_dependencies(self):
+        source = Path(crm_app.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("GFC2_AUTH_DATABASE_URL", source)
+        self.assertNotIn("GFC2_GFC_DATABASE_URL", source)
+        self.assertNotIn("GFC2_MYDB_SOURCE_URL", source)
+        self.assertIn('COOKIE = "gfc2_session"', source)
 
     def test_session_endpoint_without_cookie_does_not_query_auth_db(self):
         response = self.client.get("/api/auth/session")
