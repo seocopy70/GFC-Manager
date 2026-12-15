@@ -1,5 +1,5 @@
 """Independent GFC Manager 2.0 CRM API. No legacy app imports."""
-import os, re, hmac, hashlib, json
+import os, re, hmac, hashlib, json, secrets
 from datetime import date as date_type
 from contextlib import contextmanager
 from functools import wraps
@@ -8,8 +8,9 @@ import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash
 
-COOKIE = os.getenv("GFC2_SESSION_COOKIE", "gfc_session")
+COOKIE = os.getenv("GFC2_SESSION_COOKIE", "gfc2_session")
 FIELDS = {"name", "email", "address", "category", "source"}
 
 @contextmanager
@@ -23,31 +24,6 @@ def db():
     except Exception:
         conn.rollback()
         raise
-    finally:
-        conn.close()
-
-@contextmanager
-def gfc_data_db():
-    """Read-only connection to the canonical legacy GFC contract database."""
-    dsn = os.getenv("GFC2_GFC_DATABASE_URL", "")
-    if not dsn:
-        raise RuntimeError("GFC2_GFC_DATABASE_URL is required")
-    conn = psycopg2.connect(dsn, connect_timeout=5, application_name="gfc-manager-2-gfc-readonly")
-    conn.set_session(readonly=True, autocommit=True)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-@contextmanager
-def auth_db():
-    dsn = os.getenv("GFC2_AUTH_DATABASE_URL", "")
-    if not dsn: raise RuntimeError("GFC2_AUTH_DATABASE_URL is required")
-    conn = psycopg2.connect(dsn, connect_timeout=5, application_name="gfc-manager-2-auth-readonly")
-    conn.set_session(readonly=True, autocommit=True)
-    try:
-        yield conn
     finally:
         conn.close()
 
@@ -76,32 +52,36 @@ def has_rrn_field(payload):
     return False
 
 
+def valid_origin():
+    origin=request.headers.get("Origin","").rstrip("/")
+    expected=os.getenv("GFC2_APP_ORIGIN","").rstrip("/")
+    return bool(expected and origin and hmac.compare_digest(origin,expected))
+
 def login_required(write=False):
     def deco(fn):
         @wraps(fn)
         def wrapped(*args,**kwargs):
             token=request.cookies.get(COOKIE)
             if not token: return jsonify(error="로그인이 필요합니다."),401
-            with auth_db() as conn:
+            with db() as conn:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    cur.execute("""SELECT u.id,u.username,u.email FROM public.app_sessions s
-                      JOIN public.app_users u ON u.id=s.user_id
+                    cur.execute("""SELECT u.id,u.username,u.email FROM auth.sessions s
+                      JOIN auth.users u ON u.id=s.user_id
                       WHERE s.token_hash=%s AND s.revoked_at IS NULL
                         AND s.expires_at>now() AND u.is_active=TRUE LIMIT 1""",(sha(token),))
                     user=cur.fetchone()
             if not user: return jsonify(error="로그인 세션이 만료되었습니다."),401
             if write:
-                origin=request.headers.get("Origin","").rstrip("/")
-                expected=os.getenv("GFC2_APP_ORIGIN","").rstrip("/")
-                supplied=request.headers.get("X-CSRF-Token","")
-                if not expected or not origin or not hmac.compare_digest(origin,expected):
+                if not valid_origin():
                     return jsonify(error="요청 출처를 확인할 수 없습니다."),403
+                supplied=request.headers.get("X-CSRF-Token","")
                 if not supplied or not hmac.compare_digest(supplied,csrf(token)):
                     return jsonify(error="보안 토큰이 유효하지 않습니다."),403
             g.user={"id":str(user["id"]),"username":user["username"],"email":user["email"]}
             return fn(*args,**kwargs)
         return wrapped
     return deco
+
 
 def owns(cur,cid):
     cur.execute("SELECT 1 FROM crm.customers WHERE id=%s AND owner_id=%s AND deleted_at IS NULL",(cid,g.user["id"]))
@@ -128,14 +108,52 @@ def create_app():
     @app.get("/api/health")
     def health(): return jsonify(status="ok",application="gfc-manager-2.0",database="not_checked")
 
+        @app.post("/api/auth/login")
+    def login():
+        if not valid_origin(): return jsonify(error="요청 출처를 확인할 수 없습니다."),403
+        d=data()
+        identity=str(d.get("identity") or "").strip()
+        password=str(d.get("password") or "")
+        if not identity or not password: return jsonify(error="아이디 또는 이메일과 비밀번호를 입력해주세요."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("""SELECT id,username,email,password_hash,is_active FROM auth.users
+                    WHERE lower(username)=lower(%s) OR lower(email)=lower(%s) LIMIT 1""",(identity,identity))
+                user=cur.fetchone()
+            if not user or not user["is_active"] or not user["password_hash"]:
+                return jsonify(error="로그인 정보를 확인해주세요. 최초 로그인 계정은 GFC2 비밀번호 설정이 필요합니다."),401
+            try: valid=check_password_hash(user["password_hash"],password)
+            except (ValueError,TypeError): valid=False
+            if not valid: return jsonify(error="로그인 정보를 확인해주세요."),401
+            token=secrets.token_urlsafe(36)
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO auth.sessions(token_hash,user_id,expires_at)
+                    VALUES(%s,%s,now()+interval '14 days')""",(sha(token),user["id"]))
+        response=jsonify(user={"id":str(user["id"]),"username":user["username"],"email":user["email"]},
+                         csrfToken=csrf(token))
+        response.set_cookie(COOKIE,token,max_age=14*24*60*60,httponly=True,
+            secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",samesite="Lax",path="/")
+        return response
+
+    @app.post("/api/auth/logout")
+    @login_required(True)
+    def logout():
+        token=request.cookies.get(COOKIE)
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE auth.sessions SET revoked_at=now() WHERE token_hash=%s AND revoked_at IS NULL",(sha(token),))
+        response=jsonify(ok=True)
+        response.delete_cookie(COOKIE,path="/",secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",httponly=True,samesite="Lax")
+        return response
+
     @app.get("/api/auth/session")
     def session():
         token=request.cookies.get(COOKIE)
         if not token: return jsonify(user=None,csrfToken=None)
-        with auth_db() as conn:
+        with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT u.id,u.username,u.email FROM public.app_sessions s
-                  JOIN public.app_users u ON u.id=s.user_id WHERE s.token_hash=%s
+                cur.execute("""SELECT u.id,u.username,u.email FROM auth.sessions s
+                  JOIN auth.users u ON u.id=s.user_id WHERE s.token_hash=%s
                   AND s.revoked_at IS NULL AND s.expires_at>now() AND u.is_active=TRUE LIMIT 1""",(sha(token),))
                 u=cur.fetchone()
         return jsonify(user=({"id":str(u["id"]),"username":u["username"],"email":u["email"]} if u else None),
@@ -149,42 +167,12 @@ def create_app():
         item["is_archived"]=bool(item.get("archived_at"))
         return item
 
-    @app.get("/api/contracts")
+        @app.get("/api/contracts")
     @login_required()
     def list_contracts():
-        """Import missing legacy contracts into GFC2, then serve the GFC2-owned working copy."""
-        with gfc_data_db() as conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,contract_type,status,termination_month,product_group,
-                    client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
-                    promotions,memo,created_at
-                    FROM public.contracts WHERE user_id=%s AND is_deleted=FALSE
-                    ORDER BY created_at DESC,id""",(g.user["id"],))
-                source_rows=cur.fetchall()
+        archived=request.args.get("archived","false").lower() in ("1","true","yes")
         with db() as conn:
-            with conn.cursor() as cur:
-                for source in source_rows:
-                    promo=source.get("promotions") or []
-                    if isinstance(promo,str):
-                        try: promo=json.loads(promo)
-                        except (TypeError,ValueError): promo=[]
-                    if not isinstance(promo,list): promo=[]
-                    termination=source.get("termination_month")
-                    if termination is not None: termination=str(termination)
-                    cur.execute("""INSERT INTO crm.contracts
-                        (owner_id,source_contract_id,contract_type,status,termination_month,product_group,
-                         client,company,title,start_date,premium,payment_years,tp,surrender_value_16,
-                         promotions,memo,source_created_at)
-                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                        ON CONFLICT(owner_id,source_contract_id) WHERE source_contract_id IS NOT NULL
-                        DO NOTHING""",(
-                        g.user["id"],str(source["id"]),source.get("contract_type") or "",
-                        source.get("status") or "",termination,source.get("product_group"),
-                        source.get("client"),source.get("company"),source.get("title"),source.get("start_date"),
-                        source.get("premium") or 0,int(source.get("payment_years") or 20),source.get("tp") or 0,
-                        source.get("surrender_value_16") or 0,Json(promo),source.get("memo"),source.get("created_at")))
-                archived=request.args.get("archived","false").lower() in ("1","true","yes")
-                cur=conn.cursor(cursor_factory=RealDictCursor)
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT id,source_contract_id,contract_type,status,termination_month,product_group,
                     client,company,title,start_date,premium,payment_years,tp,surrender_value_16,promotions,
                     memo,created_at,updated_at,archived_at
@@ -193,10 +181,10 @@ def create_app():
                     ORDER BY COALESCE(archived_at,updated_at) DESC,id""",
                     (g.user["id"],archived,archived))
                 rows=[contract_out(x) for x in cur.fetchall()]
-        return jsonify(contracts=rows,source="gfc2_contract_workspace",
-                       legacy_source="gfc_manager_db",legacy_access="read_only",archived=archived)
+        return jsonify(contracts=rows,source="gfc2_contract_workspace",legacy_source=None,
+                       legacy_access="none",archived=archived)
 
-    @app.patch("/api/contracts/<contract_id>")
+@app.patch("/api/contracts/<contract_id>")
     @login_required(True)
     def update_contract(contract_id):
         cid=as_uuid(contract_id); d=data()
