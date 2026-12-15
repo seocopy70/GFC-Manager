@@ -12,20 +12,15 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">G</span><div><strong>GFC Manager</strong><small>2.0 WORKSPACE</small></div></div>
-      <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" type="button" data-view="dashboard"><span>▥</span> 수지관리 대시보드</button>
-      <button class="nav-item" type="button" data-view="customers"><span>▦</span> 고객 관리</button>
-      <button class="nav-item" type="button" data-view="contracts"><span>▤</span> 계약 관리</button>
-      <button class="nav-item" type="button" data-view="fields"><span>⚙</span> 고객 항목 설정</button>
-      <div class="side-note"><strong>통합 업무 플랫폼</strong><p>고객 · 상담 · 계약 · 수입을 한곳에서 관리합니다.</p></div>
-      <div class="sidebar-foot">독립 개발 환경<br><span>기존 운영 앱과 분리됨</span></div>
-    </aside>
     <main class="main">
       <header class="topbar">
-        <div><div class="eyebrow">GFC MANAGER 2.0</div><h1 id="page-title">수지관리 대시보드</h1></div>
-        <div class="user-area"><span id="user-name">세션 확인 중</span><span class="avatar" id="user-avatar">G</span></div>
+        <div class="brand-inline"><span class="brand-mark">G</span><div><strong>GFC Manager 2.0</strong><small id="page-title">홈</small></div></div>
+        <nav class="top-tabs" aria-label="주요 메뉴">
+          <button class="top-tab active" type="button" data-view="dashboard">홈</button>
+          <button class="top-tab" type="button" data-view="customers">고객</button>
+          <button class="top-tab" type="button" data-view="contracts">계약</button>
+        </nav>
+        <div class="user-area"><button class="settings-tab" type="button" data-view="fields">⚙ 설정</button><span id="user-name">세션 확인 중</span><span class="avatar" id="user-avatar">G</span></div>
       </header>
       
       <section id="dashboard-view" class="dashboard-view">
@@ -98,17 +93,21 @@
         </div>
         <div class="mobile-list" id="mobile-rows"></div>
       </section>
-      <section class="content-card" id="contracts-view" style="margin-top:18px" hidden>
+      <section class="content-card contract-workspace" id="contracts-view" style="margin-top:18px" hidden>
         <div class="section-head">
-          <div><h2>보험계약</h2><p>기존 GFC 운영 DB의 계약 원본을 읽기 전용으로 조회합니다.</p></div>
+          <div><h2>보험계약</h2><p>계약 정보를 수정하고, 삭제 대신 보관함으로 이동하거나 다시 복원할 수 있습니다.</p></div>
           <div><span id="contract-connection-status" class="tag">연결 확인 중</span> <button class="button ghost small" id="contract-refresh">새로고침 ↻</button></div>
         </div>
+        <div class="contract-toolbar">
+          <div class="contract-view-tabs"><button type="button" class="contract-view-tab active" id="show-active-contracts" data-contract-view="active">현재 계약</button><button type="button" class="contract-view-tab" id="show-archived-contracts" data-contract-view="archived">보관함 <span id="archived-contract-count"></span></button></div>
+          <span class="form-hint">삭제한 계약은 영구 삭제되지 않고 보관되며 언제든 복원할 수 있습니다.</span>
+        </div>
         <div class="table-wrap">
-          <table><thead><tr><th>고객</th><th>상품</th><th>계약 유형</th><th>회사</th><th>월 보험료</th><th>상태</th><th>계약일</th></tr></thead>
-          <tbody id="contract-rows"><tr><td colspan="7" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
+          <table><thead><tr><th>고객</th><th>상품</th><th>계약 유형</th><th>회사</th><th>월 보험료</th><th>상태</th><th>계약일</th><th>관리</th></tr></thead>
+          <tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
         </div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
-        <p class="form-hint">원본: gfc_manager_db.public.contracts · GFC2는 현재 조회만 허용됩니다.</p>
+        <p class="form-hint">기존 GFC 계약은 최초 동기화 시 GFC2 작업공간으로 복사됩니다. 이후 수정·보관·복원은 GFC2 DB에서만 처리하며 기존 운영 DB는 변경하지 않습니다.</p>
       </section>
       
       <section id="fields-view" class="content-card" hidden>
@@ -125,6 +124,29 @@
     </main>
   </div>
 
+  <dialog id="contract-edit-dialog" class="modal contract-edit-modal">
+    <form id="contract-edit-form" method="dialog">
+      <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2>계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
+      <div class="notice modal-error hidden" role="alert"></div>
+      <div class="form-grid">
+        <label>계약자<input name="client" maxlength="200"></label>
+        <label>상품명<input name="title" maxlength="300"></label>
+        <label>계약 유형<select name="contract_type"><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select></label>
+        <label>보험회사<input name="company" maxlength="160"></label>
+        <label>상품군<input name="product_group" maxlength="160"></label>
+        <label>계약 상태<input name="status" maxlength="80"></label>
+        <label>계약일<input name="start_date" type="date"></label>
+        <label>월 보험료<input name="premium" type="number" min="0" step="1" required></label>
+        <label>납입기간(년)<input name="payment_years" type="number" min="1" max="100" required></label>
+        <label>TP<input name="tp" type="number" min="0" step="0.01"></label>
+        <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
+        <label>종료 회차<input name="termination_month" maxlength="40"></label>
+        <label class="wide">프로모션 정보(JSON 배열)<textarea name="promotions" rows="3" spellcheck="false"></textarea></label>
+        <label class="wide">메모<textarea name="memo" rows="3" maxlength="20000"></textarea></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
+    </form>
+  </dialog>
   <dialog id="customer-dialog" class="modal">
     <form id="customer-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
