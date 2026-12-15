@@ -3,8 +3,8 @@ from pathlib import Path
 import re
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
-STATIC = ROOT / "backend" / "static"
+PROJECT = Path(__file__).resolve().parents[1]
+STATIC = PROJECT / "backend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
