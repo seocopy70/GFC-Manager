@@ -135,6 +135,20 @@
       <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="button primary" type="submit" id="login-submit">로그인</button>
     </form>
+      <button type="button" class="text-button" id="open-signup">이메일로 새 계정 만들기</button>
+    </form>
+  </dialog>
+  <dialog id="signup-dialog" class="modal login-modal">
+    <form id="signup-form" method="dialog">
+      <div class="login-brand"><span class="brand-mark">G</span><div><strong>새 계정 만들기</strong><small>이메일 주소로 가입합니다</small></div></div>
+      <div class="notice modal-error hidden" role="alert"></div>
+      <label>이메일<input name="email" type="email" autocomplete="email" maxlength="320" required></label>
+      <label>비밀번호 <small>(12자 이상)</small><input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>비밀번호 확인<input name="password_confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+      <button class="button primary" type="submit" id="signup-submit">가입하고 시작하기</button>
+      <button type="button" class="text-button" id="back-to-login">로그인으로 돌아가기</button>
+      <p class="form-hint">현재는 이메일 주소를 계정 ID로 사용합니다. 이메일 인증 메일 발송은 아직 연결되지 않았습니다.</p>
+    </form>
   </dialog>
   <dialog id="dashboard-detail-dialog" class="modal dashboard-detail-modal">
     <div class="modal-head"><div><span class="eyebrow">MONTHLY FINANCIAL DETAIL</span><h2 id="dashboard-detail-title">월별 상세 내역</h2><p id="dashboard-detail-subtitle"></p></div><button type="button" class="icon-button" data-close="dashboard-detail-dialog" aria-label="닫기">×</button></div>
