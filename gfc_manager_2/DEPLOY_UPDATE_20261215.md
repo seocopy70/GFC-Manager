@@ -126,7 +126,7 @@ The completed GFC2 application is designed to run without the legacy GFC app, le
 ### Dashboard drill-down
 - Home now has clickable monthly income, self-contract expense and net-profit KPI cards.
 - The detail dialog supports month selection across the loaded historical period and forecast horizon.
-- Income details break down contract commission, promotion, clawback, employment-insurance deduction and planner-level support/bonus residual.
+- Income details break down contract commission, promotion, clawback, employment-insurance deduction and planner-level settlement fee, performance/club bonus, retention bonus, education payment and bonus clawback.
 - Expense details list each active self-contract premium and payment round.
 - Net details show monthly income/expense/net and cumulative totals from the earliest relevant month.
 - The calculation uses the extracted legacy `GfcAdvancedEngine` schedule and aggregation functions; no formulas were intentionally changed.
@@ -139,16 +139,25 @@ The completed GFC2 application is designed to run without the legacy GFC app, le
 
 ### Suggested one-time import commands
 
-After applying migrations 004 and 005 on the DB VM, run the following on the App VM. These commands import into `gfc2_development_db` only; do not point `GFC2_DATABASE_URL` at a production database.
+On DB VM `db-server`, apply migrations 004 and 005 to the development database:
+
+```bash
+for migration in 004_gfc2_contract_workspace.sql 005_local_auth.sql; do
+  curl -fsSL "https://raw.githubusercontent.com/seocopy70/GFC-Manager/feature/gfc-manager-2.0/gfc_manager_2/db/migrations/$migration" \
+  | sudo -u postgres psql -X -P pager=off -v ON_ERROR_STOP=1 -d gfc2_development_db
+done
+```
+
+Then on App VM `instance-20260924-1524`, run the one-time imports. These commands import into `gfc2_development_db` only; do not point `GFC2_DATABASE_URL` at a production database.
 
 ```bash
 cd /opt/gfc-manager-2
 sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/db/bootstrap_local_data.py'
 sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/db/migrate_mydb_customers.py'
-sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/backend/set_local_password.py --username <GFC2_LOGIN_NAME>'
+sudo bash -lc 'set -a; source /etc/gfc-manager-2/gfc-manager-2.env; set +a; /opt/gfc-manager-2/venv/bin/python /opt/gfc-manager-2/gfc_manager_2/backend/set_local_password.py --username your_login_id'
 ```
 
-The password command prompts interactively; do not put the password on the command line or in shell history.
+Replace `your_login_id` with the imported GFC username or email. The password command prompts interactively; do not put the password on the command line or in shell history.
 
 Before removing the three one-time source DSNs, verify the imported rows on the DB VM:
 
