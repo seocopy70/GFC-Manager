@@ -140,6 +140,12 @@ class CustomerApiTests(unittest.TestCase):
         body = response.get_data(as_text=True)
         response.close()
         self.assertIn("loadCustomers", body)
+        self.assertIn("openDashboardDetail", body)
+        self.assertIn("renderDashboardDetail", body)
+        self.assertIn("buildPlannerBonusRows", body)
+        self.assertIn('data-detail="income"', self.client.get("/").get_data(as_text=True))
+        self.assertIn('data-detail="expense"', self.client.get("/").get_data(as_text=True))
+        self.assertIn('data-detail="net"', self.client.get("/").get_data(as_text=True))
 
 
     def test_dashboard_preserves_original_gfc_sections(self):
