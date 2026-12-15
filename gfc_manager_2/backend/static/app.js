@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0 };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -24,23 +24,49 @@ async function api(path, options={}) {
   const response=await fetch(path,{...options,method,headers,credentials:"same-origin"});
   const type=response.headers.get("content-type")||"";
   const payload=type.includes("application/json")?await response.json():{};
-  if(response.status===401){ state.user=null; state.csrf=null; throw new Error("로그인 세션이 없거나 만료되었습니다. 기존 GFC 앱에서 다시 로그인한 뒤 접속하세요."); }
+  if(response.status===401){ state.user=null; state.csrf=null; throw new Error("로그인 세션이 없거나 만료되었습니다. 다시 로그인해주세요."); }
   if(!response.ok) throw new Error(payload.error || "서버 요청에 실패했습니다. ("+response.status+")");
   return payload;
 }
 async function init(){
   try {
     const session=await api("api/auth/session");
-    if(!session.user){ notice("로그인 세션을 확인할 수 없습니다. 기존 GFC 앱과 동일한 도메인에서 로그인한 뒤 이용하세요."); $("#user-name").textContent="로그인 필요"; return; }
-    state.user=session.user; state.csrf=session.csrfToken;
-    $("#user-name").textContent=session.user.username || session.user.email || "로그인 사용자";
-    $("#user-avatar").textContent=(session.user.username||"G").slice(0,1).toUpperCase();
-    await loadCustomers();
-    await loadContracts();
-    await loadDashboardSettings();
-    await loadDashboard();
-    await loadCustomFieldSettings();
+    if(!session.user){
+      $("#user-name").textContent="로그인 필요";
+      open("login-dialog");
+      return;
+    }
+    await startApp(session);
   } catch(e){ showError(e); }
+}
+async function startApp(session){
+  state.user=session.user;state.csrf=session.csrfToken;
+  $("#user-name").textContent=session.user.username||session.user.email||"로그인 사용자";
+  $("#user-avatar").textContent=(session.user.username||"G").slice(0,1).toUpperCase();
+  $("#logout-button").hidden=false;
+  close("login-dialog");
+  await loadCustomers();
+  await loadContracts();
+  await loadDashboardSettings();
+  await loadDashboard();
+  await loadCustomFieldSettings();
+}
+async function submitLogin(e){
+  e.preventDefault();
+  const form=$("#login-form"),button=$("#login-submit");
+  button.disabled=true;button.textContent="로그인 중…";
+  try{
+    const credentials=formObject(form);
+    const session=await api("api/auth/login",{method:"POST",body:credentials});
+    form.reset();
+    await startApp(session);
+    notice("GFC Manager 2.0에 로그인했습니다.","success");
+  }catch(err){showError(err);}
+  finally{button.disabled=false;button.textContent="로그인";}
+}
+async function logout(){
+  try{await api("api/auth/logout",{method:"POST",body:{}});}catch(e){console.warn("logout",e);}
+  state.user=null;state.csrf=null;location.reload();
 }
 async function loadContracts(archived=state.contractArchived){
   state.contractArchived=!!archived;
@@ -281,10 +307,11 @@ async function loadDashboard(){
   const now=new Date(),currentMonth=new Date(now.getFullYear(),now.getMonth(),1);
   const baseDate=GfcAdvancedEngine.getEarliestRelevantMonth(contracts,state.joinDate);
   const pastMonths=Math.max(0,GfcAdvancedEngine.monthDiff(currentMonth,baseDate));
-  const totalHorizon=pastMonths+state.horizon;
+  const totalHorizon=pastMonths+state.horizon+1;
+  state.baseDate=baseDate;state.pastMonths=pastMonths;state.detailMonthIndex=pastMonths;
   state.allCashflow=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,totalHorizon,state.joinDate,state.clubTier,false,baseDate);
   state.selfCashflow=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,totalHorizon,state.joinDate,state.clubTier,true,baseDate);
-  const current=GfcAdvancedEngine.calculateAggregatedCashflow(contracts,1,state.joinDate,state.clubTier,false,currentMonth)[0]||{totalIncome:0,selfExpense:0,netProfit:0};
+  const current=state.allCashflow[pastMonths]||{totalIncome:0,selfExpense:0,netProfit:0};
   $("#dash-income").textContent=money(current.totalIncome);
   $("#dash-expense").textContent=money(current.selfExpense);
   $("#dash-net").textContent=money(current.netProfit);
@@ -292,12 +319,52 @@ async function loadDashboard(){
   renderSafety(safety,contracts);
   renderCashflow();
   renderSurrenderAnalysis(contracts);
-  $("#dash-integrity").textContent="계약 "+contracts.length+"건 · 과거 "+pastMonths+"개월 및 향후 "+state.horizon+"개월 계산 완료. 기존 GFC 계산 엔진을 이식했으며 원본 실데이터 대조는 별도 검증 중입니다.";
+  $("#dash-integrity").textContent="계약 "+contracts.length+"건 · 과거 "+pastMonths+"개월 및 향후 "+state.horizon+"개월 계산 완료. GFC2 독립 계약 데이터로 계산 중입니다. 원본 실데이터 대조는 별도 검증 중입니다.";
  }catch(e){
   console.error(e);
   $("#dash-integrity").textContent="계산 오류: "+(e.message||e);
   if(state.cashflowChart){state.cashflowChart.destroy();state.cashflowChart=null;}
  }
+}
+function openDashboardDetail(type){
+ state.detailType=type;
+ state.detailMonthIndex=state.pastMonths||0;
+ renderDashboardDetail(type,state.detailMonthIndex);
+ open("dashboard-detail-dialog");
+}
+function renderDashboardDetail(type,monthIndex){
+ const contracts=(state.contracts||[]).map(mapContract);
+ if(!state.baseDate||!window.GfcAdvancedEngine)return;
+ const rows=state.allCashflow||[];
+ const idx=Math.max(0,Math.min(monthIndex,rows.length-1));
+ state.detailMonthIndex=idx;
+ const month=rows[idx]||{monthLabel:"—",totalIncome:0,selfExpense:0,netProfit:0};
+ const targetDate=new Date(state.baseDate.getFullYear(),state.baseDate.getMonth()+idx,1);
+ const schedules=contracts.map(c=>({contract:c,item:(GfcAdvancedEngine.calculateMonthlySchedule(c,idx+1,state.joinDate,state.baseDate)[idx]||{})}));
+ let commission=0,promotion=0,clawback=0,deduction=0,contractNet=0;
+ schedules.forEach(({item})=>{commission+=Number(item.commissionIncome)||0;promotion+=Number(item.promoIncome)||0;clawback+=Number(item.clawbackAmount)||0;deduction+=Number(item.employmentInsDeduction)||0;contractNet+=Number(item.netIncome)||0;});
+ const plannerBonus=Math.round((Number(month.totalIncome)||0)-contractNet);
+ const title=({income:"수수료·프로모션·보너스 상세",expense:"자기계약 보험료 지출 상세",net:"월별 순손익 상세"})[type]||"월별 상세";
+ $("#dashboard-detail-title").textContent=title;
+ $("#dashboard-detail-subtitle").textContent=month.monthLabel+" · GFC2 계약 데이터 기준";
+ const monthOptions=rows.map((r,i)=>'<option value="'+i+'" '+(i===idx?"selected":"")+'>'+esc(r.monthLabel)+(i===state.pastMonths?" (이번 달)":i<state.pastMonths?" (과거)":" (예상)")+'</option>').join("");
+ const selector='<div class="detail-month-control"><label for="detail-month-selector">조회 월</label><select id="detail-month-selector">'+monthOptions+'</select></div>';
+ const summary='<div class="detail-summary-grid"><div><span>총 수입</span><strong class="positive">'+money(month.totalIncome)+'</strong></div><div><span>자기계약 지출</span><strong class="negative">-'+money(month.selfExpense)+'</strong></div><div><span>순손익</span><strong class="'+(month.netProfit>=0?"positive":"negative")+'">'+money(month.netProfit)+'</strong></div></div>';
+ const incomeRows=schedules.filter(({item})=>(item.commissionIncome||0)!==0||(item.promoIncome||0)!==0||(item.clawbackAmount||0)!==0).map(({contract:c,item})=>{
+  const net=Number(item.netIncome)||0;
+  return '<article class="detail-contract-row"><div class="detail-contract-heading"><div><span class="contract-type-pill '+(c.contractType==="자기계약"?"self":"genuine")+'">'+esc(c.contractType)+'</span><strong>'+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.client||"")+' · '+esc(c.company||"")+'</small></div><strong class="'+(net>=0?"positive":"negative")+'">'+money(net)+'</strong></div><div class="detail-breakdown"><span>수수료 <b>'+money(item.commissionIncome||0)+'</b></span><span>프로모션 <b>'+money(item.promoIncome||0)+'</b></span><span>환수 <b class="negative">-'+money(item.clawbackAmount||0)+'</b></span><span>고용보험 공제 <b class="negative">-'+money(item.employmentInsDeduction||0)+'</b></span></div></article>';
+ }).join("");
+ const expenseRows=schedules.filter(({contract:c,item})=>c.contractType==="자기계약"&&(item.premiumExpense||0)>0).map(({contract:c,item})=>{
+  const start=new Date(c.startDate),elapsed=(targetDate.getFullYear()-start.getFullYear())*12+(targetDate.getMonth()-start.getMonth());
+  return '<article class="detail-contract-row"><div class="detail-contract-heading"><div><span class="contract-type-pill self">자기계약</span><strong>'+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.client||"")+' · '+esc(c.company||"")+' · '+(elapsed+1)+'회차 납입</small></div><strong class="negative">-'+money(item.premiumExpense)+'</strong></div><div class="detail-breakdown"><span>월 보험료 <b>'+money(c.premium)+'</b></span><span>납입기간 <b>'+c.paymentYears+'년</b></span><span>상태 <b>'+esc(c.status)+'</b></span></div></article>';
+ }).join("");
+ const incomeSection='<section class="detail-section"><h3>수입 구성</h3><div class="detail-total-line"><span>계약별 수수료</span><strong>'+money(commission)+'</strong></div><div class="detail-total-line"><span>프로모션</span><strong>'+money(promotion)+'</strong></div><div class="detail-total-line"><span>위촉 지원금·성과/유지 보너스 등</span><strong>'+money(plannerBonus)+'</strong></div><div class="detail-total-line"><span>계약별 환수</span><strong class="negative">-'+money(clawback)+'</strong></div><div class="detail-total-line"><span>고용보험 공제</span><strong class="negative">-'+money(deduction)+'</strong></div><div class="detail-total-line grand"><span>공제 후 총수입</span><strong>'+money(month.totalIncome)+'</strong></div><div class="detail-contract-list">'+(incomeRows||'<p class="empty">해당 월에 수수료·프로모션이 발생한 계약이 없습니다.</p>')+'</div></section>';
+ const expenseSection='<section class="detail-section"><h3>자기계약 보험료</h3><div class="detail-contract-list">'+(expenseRows||'<p class="empty">해당 월에 납입 중인 자기계약이 없습니다.</p>')+'</div><div class="detail-total-line grand"><span>월 보험료 지출 합계</span><strong class="negative">-'+money(month.selfExpense)+'</strong></div></section>';
+ let cumulativeIncome=0,cumulativeExpense=0,cumulativeNet=0;
+ for(let i=0;i<=idx;i++){cumulativeIncome+=Number(rows[i].totalIncome)||0;cumulativeExpense+=Number(rows[i].selfExpense)||0;cumulativeNet+=Number(rows[i].netProfit)||0;}
+ const cumulative=type==="net"?'<section class="detail-section"><h3>위촉월부터 누적 손익</h3><div class="detail-summary-grid"><div><span>누적 수입</span><strong class="positive">'+money(cumulativeIncome)+'</strong></div><div><span>누적 지출</span><strong class="negative">-'+money(cumulativeExpense)+'</strong></div><div><span>누적 순손익</span><strong class="'+(cumulativeNet>=0?"positive":"negative")+'">'+money(cumulativeNet)+'</strong></div></div></section>':"";
+ const body=type==="income"?incomeSection:type==="expense"?expenseSection:incomeSection+expenseSection+cumulative;
+ $("#dashboard-detail-body").innerHTML=selector+summary+body;
 }
 function renderSafety(safety,contracts){
  const ratioPct=safety.ratio*100;
@@ -369,12 +436,12 @@ async function changeCustomField(el){
  if(el.dataset.prop){try{const value=el.dataset.prop==="field_name"?el.value:el.dataset.prop==="options"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.checked;if(el.dataset.prop==="field_name"&&!value.trim())throw new Error("항목 이름을 입력해주세요.");await api("api/custom-fields/"+id,{method:"PATCH",body:{[el.dataset.prop]:value}});if(el.dataset.prop==="field_name")notice("항목 이름을 변경했습니다.","success");if(el.dataset.prop==="options")notice("선택값을 변경했습니다.","success");}catch(e){showError(e);}}
 }
 function switchView(view){
- const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],fields:["fields-view"]};
+ const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],settings:["settings-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
  $(".top-tab[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
- $(".settings-tab").classList.toggle("active",view==="fields");
- $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",fields:"고객 항목 설정"})[view]||"GFC Manager 2.0";
- if(view==="dashboard")loadDashboard();if(view==="contracts")loadContracts();if(view==="fields")loadCustomFieldSettings();
+ $(".settings-tab").classList.toggle("active",view==="settings");
+ $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"GFC Manager 2.0";
+ if(view==="dashboard")loadDashboard();if(view==="contracts")loadContracts();if(view==="settings")loadCustomFieldSettings();
 }
 document.addEventListener("click",e=>{
  const nav=e.target.closest("[data-view]");if(nav){switchView(nav.dataset.view);return;}
@@ -384,9 +451,14 @@ document.addEventListener("click",e=>{
  const archive=e.target.closest("[data-archive-contract]");if(archive){archiveContract(archive.dataset.archiveContract);return;}
  const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
  const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
+ const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
+ const detailClose=e.target.closest("[data-detail-month]");if(detailClose){renderDashboardDetail(state.detailType,Number(detailClose.dataset.detailMonth));return;}
  const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$("[data-flow]").forEach(x=>x.classList.toggle("active",x===flow));renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
+$("#login-form").addEventListener("submit",submitLogin);
+$("#logout-button").addEventListener("click",logout);
+$("#dashboard-detail-body").addEventListener("change",e=>{if(e.target.id==="detail-month-selector")renderDashboardDetail(state.detailType,Number(e.target.value));});
 $("#chart-range").addEventListener("change",loadDashboard);
 $("#safety-chart-range").addEventListener("change",()=>{const contracts=(state.contracts||[]).map(mapContract);const t=GfcAdvancedEngine.getSafetyThresholds(state.joinDate);renderSafetyChart(contracts,t.safeThreshold,t.cautionThreshold);});
 $("#safety-new-premium").addEventListener("input",()=>{const contracts=(state.contracts||[]).map(mapContract);const safety=GfcAdvancedEngine.calculateTrailingSafetySnapshot(contracts,state.joinDate,state.clubTier);updateSafetyRecommendation(safety);});
