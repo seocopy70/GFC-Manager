@@ -46,6 +46,27 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('aria-current="page"', HTML)
         self.assertIn('aria-pressed', APP)
 
+
+    def test_dialogs_have_accessible_names(self):
+        for dialog_id, title_id in (
+            ("login-dialog", "login-title"),
+            ("signup-dialog", "signup-title"),
+            ("dashboard-detail-dialog", "dashboard-detail-title"),
+            ("contract-edit-dialog", "contract-edit-title"),
+            ("customer-dialog", "customer-form-title"),
+            ("detail-dialog", "detail-name"),
+            ("confirm-dialog", "confirm-title"),
+        ):
+            self.assertRegex(
+                HTML,
+                rf'<dialog id="{dialog_id}"[^>]*aria-labelledby="{title_id}"',
+            )
+            self.assertIn(f'id="{title_id}"', HTML)
+
+    def test_cashflow_buttons_have_explicit_initial_state(self):
+        self.assertIn('data-flow="all" aria-pressed="true"', HTML)
+        self.assertIn('data-flow="self" aria-pressed="false"', HTML)
+
     def test_every_static_id_selector_resolves_in_the_document(self):
         html_ids = set(re.findall(r'\bid="([^"]+)"', HTML))
         selectors = set(re.findall(r'\$\("#([A-Za-z0-9_-]+)"\)', APP))
