@@ -99,3 +99,56 @@
  .contract-mobile-row{align-items:flex-start;flex-direction:column}
  .contract-actions{align-self:flex-end}
 }
+
+/* Dashboard drill-down cards and isolated account UI */
+.clickable-kpi{width:100%;text-align:left;cursor:pointer;appearance:none;font:inherit}
+.clickable-kpi:hover{border-color:#9bb0ef;box-shadow:0 8px 24px rgba(49,91,209,.09);transform:translateY(-1px)}
+.clickable-kpi:focus-visible{outline:3px solid #9bb0ef;outline-offset:2px}
+.clickable-kpi small{color:#315bd1}
+.logout-button{border:1px solid #e1e7ef;background:white;color:#66748a;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.dashboard-detail-modal{width:min(820px,calc(100vw - 28px));max-height:90vh;overflow:hidden}
+.dashboard-detail-body{padding:18px 22px 24px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.detail-month-control{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f2f5fa;font-size:12px;font-weight:700;color:#536178}
+.detail-month-control select{min-width:150px;border:1px solid #dce3ed;border-radius:7px;background:white;padding:7px 9px;color:#26354b}
+.detail-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.detail-summary-grid>div{padding:13px 10px;border:1px solid #e5eaf1;border-radius:11px;background:#fbfcfe;display:flex;flex-direction:column;gap:5px}
+.detail-summary-grid span{font-size:10px;color:#78869b}
+.detail-summary-grid strong{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.positive{color:#07845e}.negative{color:#d34d5b}
+.detail-section{display:flex;flex-direction:column;gap:9px}
+.detail-section h3{font-size:13px;color:#26354b;font-weight:800}
+.detail-total-line{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-bottom:1px solid #edf0f5;font-size:12px;color:#68768b}
+.detail-total-line strong{color:#27364b}
+.detail-total-line.grand{border-top:1px solid #dfe6ef;border-bottom:0;background:#f7f9fc;border-radius:8px;font-weight:800}
+.detail-contract-list{display:flex;flex-direction:column;gap:9px}
+.detail-contract-row{border:1px solid #e5eaf1;border-radius:11px;padding:12px;background:white}
+.detail-contract-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.detail-contract-heading>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.detail-contract-heading strong{font-size:12px;color:#26354b;overflow-wrap:anywhere}
+.detail-contract-heading small{font-size:10px;color:#8290a3}
+.contract-type-pill{font-size:9px;font-weight:800;padding:3px 6px;border-radius:5px}
+.contract-type-pill.genuine{background:#e9f1ff;color:#315bd1}
+.contract-type-pill.self{background:#fff0f1;color:#c74758}
+.detail-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #f0f2f6}
+.detail-breakdown span{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#78869b}
+.detail-breakdown b{color:#3b4b62;text-align:right}
+.login-modal{width:min(420px,calc(100vw - 28px));padding:24px}
+.login-modal form{display:flex;flex-direction:column;gap:14px}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.login-brand strong{display:block;font-size:17px;color:#24334a}
+.login-brand small{display:block;font-size:11px;color:#8491a4;margin-top:3px}
+.login-modal label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#59677d}
+.login-modal input{width:100%;border:1px solid #dce3ed;border-radius:8px;padding:11px 12px;font-size:14px}
+.login-modal .button{width:100%;justify-content:center;padding:11px}
+.settings-view{display:flex;flex-direction:column;gap:18px}
+.settings-financial-card>.dashboard-controls{border:0;box-shadow:none;padding:0;margin:0}
+@media(max-width:560px){
+ .dashboard-detail-body{padding:13px}
+ .detail-summary-grid{gap:6px}
+ .detail-summary-grid>div{padding:10px 7px}
+ .detail-summary-grid strong{font-size:12px}
+ .detail-breakdown{grid-template-columns:1fr}
+ .detail-month-control{align-items:flex-start;flex-direction:column}
+ .detail-month-control select{width:100%}
+ .logout-button{padding:6px 8px}
+}
