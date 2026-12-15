@@ -214,6 +214,9 @@ def create_app():
             if v in ("",None): values["start_date"]=None
             elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}",str(v)):
                 return jsonify(error="계약일 형식을 확인해주세요."),400
+            else:
+                try: date_type.fromisoformat(str(v))
+                except ValueError: return jsonify(error="실제 달력 날짜를 입력해주세요."),400
         for key in ("premium","tp","surrender_value_16"):
             if key in values:
                 try: values[key]=float(values[key])
