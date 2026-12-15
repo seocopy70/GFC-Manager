@@ -496,7 +496,7 @@ async function changeCustomField(el){
 function switchView(view){
  const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],settings:["settings-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
- $(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+ $$(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
  $(".settings-tab").classList.toggle("active",view==="settings");
  if(view==="settings")$(".settings-tab").setAttribute("aria-current","page");else $(".settings-tab").removeAttribute("aria-current");
  $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"GFC Manager 2.0";
