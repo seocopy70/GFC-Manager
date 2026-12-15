@@ -8,7 +8,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 COOKIE = "gfc2_session"
 FIELDS = {"name", "email", "address", "category", "source"}
@@ -145,6 +145,43 @@ def create_app():
         response=jsonify(ok=True)
         response.delete_cookie(COOKIE,path="/",secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",httponly=True,samesite="Lax")
         return response
+
+    @app.post("/api/auth/register")
+    def register():
+        if not valid_origin(): return jsonify(error="요청 출처를 확인할 수 없습니다."),403
+        d=data()
+        email=str(d.get("email") or "").strip().lower()
+        password=str(d.get("password") or "")
+        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+",email) or len(email)>320:
+            return jsonify(error="올바른 이메일 주소를 입력해주세요."),400
+        if len(password)<12 or len(password)>256:
+            return jsonify(error="비밀번호는 12~256자로 설정해주세요."),400
+        username=email.split("@",1)[0][:100] or "member"
+        password_hash=generate_password_hash(password)
+        token=secrets.token_urlsafe(36)
+        try:
+            with db() as conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    cur.execute("SELECT 1 FROM auth.users WHERE lower(email)=lower(%s)",(email,))
+                    if cur.fetchone(): return jsonify(error="이미 가입된 이메일입니다. 로그인해주세요."),409
+                    candidate=username
+                    while True:
+                        cur.execute("SELECT 1 FROM auth.users WHERE lower(username)=lower(%s)",(candidate,))
+                        if not cur.fetchone(): break
+                        candidate=username[:88]+"_"+secrets.token_hex(4)
+                    cur.execute("""INSERT INTO auth.users(id,username,email,password_hash,is_active)
+                        VALUES(%s,%s,%s,%s,TRUE) RETURNING id,username,email""",
+                        (str(uuid4()),candidate,email,password_hash))
+                    user=cur.fetchone()
+                    cur.execute("""INSERT INTO auth.sessions(token_hash,user_id,expires_at)
+                        VALUES(%s,%s,now()+interval '14 days')""",(sha(token),user["id"]))
+        except psycopg2.errors.UniqueViolation:
+            return jsonify(error="이미 사용 중인 이메일 또는 계정입니다."),409
+        response=jsonify(user={"id":str(user["id"]),"username":user["username"],"email":user["email"]},
+                         csrfToken=csrf(token))
+        response.set_cookie(COOKIE,token,max_age=14*24*60*60,httponly=True,
+            secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",samesite="Lax",path="/")
+        return response,201
 
     @app.get("/api/auth/session")
     def session():
