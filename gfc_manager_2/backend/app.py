@@ -184,7 +184,7 @@ def create_app():
         return jsonify(contracts=rows,source="gfc2_contract_workspace",legacy_source=None,
                        legacy_access="none",archived=archived)
 
-@app.patch("/api/contracts/<contract_id>")
+    @app.patch("/api/contracts/<contract_id>")
     @login_required(True)
     def update_contract(contract_id):
         cid=as_uuid(contract_id); d=data()
