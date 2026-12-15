@@ -42,6 +42,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         # These selectors must use $$ (querySelectorAll), not $ (querySelector).
         self.assertIn('$$(".top-tab[data-view]")', APP)
         self.assertIn('$$("[data-flow]")', APP)
+        self.assertIn('const flow=e.target.closest("[data-flow]")', APP)
         self.assertIn('aria-current="page"', HTML)
         self.assertIn('aria-pressed', APP)
 
