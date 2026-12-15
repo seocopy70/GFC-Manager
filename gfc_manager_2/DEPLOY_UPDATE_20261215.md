@@ -171,3 +171,22 @@ SELECT count(*) AS custom_fields FROM crm.custom_fields;
 ```
 
 The counts should be compared to the latest source counts at the time of the final sync, not treated as fixed expected totals.
+
+After confirming the counts, edit the GFC2 service environment:
+
+```bash
+sudoedit /etc/gfc-manager-2/gfc-manager-2.env
+```
+
+Remove the one-time source variables `GFC2_AUTH_DATABASE_URL`, `GFC2_GFC_DATABASE_URL`, and `GFC2_MYDB_SOURCE_URL`. Keep `GFC2_DATABASE_URL` pointing only to `gfc2_development_db`; keep `GFC2_APP_ORIGIN`; set `GFC2_COOKIE_SECURE=1`. Replace `GFC2_SECRET_KEY` with a newly generated independent value (generate with `openssl rand -hex 32`; paste it into the env file without sharing it in chat). The application now uses its own fixed `gfc2_session` cookie and local `auth` schema.
+
+Then restart and verify:
+
+```bash
+sudo systemctl restart gfc-manager-2.service
+sudo systemctl --no-pager --full status gfc-manager-2.service
+curl -fsS http://127.0.0.1:8003/api/health
+curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
+```
+
+Open `https://gfc-man.duckdns.org/gfc2/` and sign in using the new GFC2 password. Only after this succeeds should the GFC2 app environment be considered detached from the legacy systems. The original GFC and mydb applications remain running independently; this does not delete or shut them down.
