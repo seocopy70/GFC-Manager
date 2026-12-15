@@ -152,3 +152,6 @@
  .detail-month-control select{width:100%}
  .logout-button{padding:6px 8px}
 }
+
+/* Respect hidden state for dashboard and all tab panels. */
+[hidden]{display:none!important}
