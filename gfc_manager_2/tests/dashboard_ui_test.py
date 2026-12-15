@@ -38,6 +38,19 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertRegex(CSS, r'\.dashboard-detail-body\s*\{[^}]*min-height\s*:\s*0')
         self.assertIn('id="dashboard-detail-body"', HTML)
 
+    def test_navigation_and_cashflow_switchers_use_all_matching_buttons(self):
+        # These selectors must use $ (querySelectorAll), not $ (querySelector).
+        self.assertIn('$(".top-tab[data-view]")', APP)
+        self.assertIn('$("[data-flow]")', APP)
+        self.assertIn('aria-current="page"', HTML)
+        self.assertIn('aria-pressed', APP)
+
+    def test_every_static_id_selector_resolves_in_the_document(self):
+        html_ids = set(re.findall(r'\\bid="([^"]+)"', HTML))
+        selectors = set(re.findall(r'\\$\\("#([A-Za-z0-9_-]+)"\\)', APP))
+        self.assertTrue(selectors)
+        self.assertEqual(set(), selectors - html_ids, "JavaScript references missing static HTML IDs")
+
     def test_static_assets_referenced_by_html_exist(self):
         for attr in ("src", "href"):
             for value in re.findall(rf'{attr}="([^"]+)"', HTML):
