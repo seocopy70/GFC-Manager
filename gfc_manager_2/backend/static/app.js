@@ -64,6 +64,18 @@ async function submitLogin(e){
   }catch(err){showError(err);}
   finally{button.disabled=false;button.textContent="로그인";}
 }
+async function submitSignup(e){
+  e.preventDefault();
+  const form=$("#signup-form"),button=$("#signup-submit"),d=formObject(form);
+  if(d.password!==d.password_confirm){showError(new Error("비밀번호 확인이 일치하지 않습니다."));return;}
+  button.disabled=true;button.textContent="가입 처리 중…";
+  try{
+    const session=await api("api/auth/register",{method:"POST",body:{email:d.email,password:d.password}});
+    form.reset();close("signup-dialog");await startApp(session);
+    notice("계정이 생성되었습니다. 이메일 주소로 로그인할 수 있습니다.","success");
+  }catch(err){showError(err);}
+  finally{button.disabled=false;button.textContent="가입하고 시작하기";}
+}
 async function logout(){
   try{await api("api/auth/logout",{method:"POST",body:{}});}catch(e){console.warn("logout",e);}
   state.user=null;state.csrf=null;location.reload();
@@ -505,6 +517,9 @@ document.addEventListener("click",e=>{
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
 $("#login-form").addEventListener("submit",submitLogin);
+$("#signup-form").addEventListener("submit",submitSignup);
+$("#open-signup").addEventListener("click",()=>{close("login-dialog");open("signup-dialog");});
+$("#back-to-login").addEventListener("click",()=>{close("signup-dialog");open("login-dialog");});
 $("#logout-button").addEventListener("click",logout);
 $("#dashboard-detail-body").addEventListener("change",e=>{if(e.target.id==="detail-month-selector")renderDashboardDetail(state.detailType,Number(e.target.value));});
 $("#chart-range").addEventListener("change",loadDashboard);
