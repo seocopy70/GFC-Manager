@@ -125,8 +125,13 @@ async function archiveContract(id){
 }
 async function restoreContract(id){
   if(!window.confirm("이 계약을 현재 계약 목록으로 되살릴까요?"))return;
-  try{await api("api/contracts/"+id+"/restore",{method:"POST",body:{}});await loadContracts(true);notice("계약을 복원했습니다.","success");}
-  catch(e){showError(e);}
+  try{
+    await api("api/contracts/"+id+"/restore",{method:"POST",body:{}});
+    await loadContracts(false);
+    await loadContracts(true);
+    await loadDashboard();
+    notice("계약을 복원했습니다.","success");
+  }catch(e){showError(e);}
 }
 async function loadCustomers(){
   clearNotice();
