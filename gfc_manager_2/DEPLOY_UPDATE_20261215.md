@@ -99,3 +99,38 @@ curl -fsS https://gfc-man.duckdns.org/gfc2/api/health
 - CI run 94 exposed an outdated unit test that still expected the old direct read-only contract API. The implementation now returns the GFC2 local working copy; that test has been updated to mock the import and local DB separately. A fresh CI run is required to confirm the fix.
 - Migration 004 has not yet been applied to the Oracle development DB. Apply it before deploying this branch.
 - Production GFC and mydb remain untouched.
+
+
+## Independent GFC2 authentication and data cutover
+
+The completed GFC2 application is designed to run without the legacy GFC app, legacy GFC database, or mydb app/database at runtime. Legacy systems are used only as one-time migration sources. Existing production systems remain intact and continue to operate independently.
+
+### New local components
+- `auth.users` and `auth.sessions` in the GFC2 development database provide local accounts and sessions.
+- The GFC2 cookie is isolated as `gfc2_session`; it does not reuse the legacy GFC login cookie.
+- `crm.contracts` is the only contract workspace used by the app. Runtime APIs no longer connect to `gfc_manager_db`.
+- Existing migrated CRM customer data stays in GFC2. Owner UUIDs are preserved across customer, contract and local account records.
+- Password hashes are intentionally NOT copied from legacy authentication. A new GFC2 password must be set for each imported account.
+
+### One-time migration sequence (development DB only)
+1. Apply migrations 004 and 005 after migrations 001–003:
+   - `004_gfc2_contract_workspace.sql`
+   - `005_local_auth.sql`
+2. On the App VM, load the GFC2 environment and run `gfc_manager_2/db/bootstrap_local_data.py`. It reads only explicit allowlisted columns from legacy `app_users` and `contracts`, and writes local account identities and contract rows to GFC2. It does not read password hashes or resident-registration-number data. It is idempotent and does not overwrite existing GFC2 contract edits.
+3. Set a new local password with `gfc_manager_2/backend/set_local_password.py --username <username-or-email>`.
+4. Verify imported account and contract counts and sign in to GFC2.
+5. Remove `GFC2_AUTH_DATABASE_URL` and `GFC2_GFC_DATABASE_URL` from the GFC2 service environment. Rotate `GFC2_SECRET_KEY` to a new random value and keep `GFC2_DATABASE_URL` pointed only at `gfc2_development_db`.
+6. Restart GFC2. At this point the app has no runtime connection to either legacy database or the mydb app/database.
+
+### Dashboard drill-down
+- Home now has clickable monthly income, self-contract expense and net-profit KPI cards.
+- The detail dialog supports month selection across the loaded historical period and forecast horizon.
+- Income details break down contract commission, promotion, clawback, employment-insurance deduction and planner-level support/bonus residual.
+- Expense details list each active self-contract premium and payment round.
+- Net details show monthly income/expense/net and cumulative totals from the earliest relevant month.
+- The calculation uses the extracted legacy `GfcAdvancedEngine` schedule and aggregation functions; no formulas were intentionally changed.
+- This is a code-level port. Numerical parity against the original live GFC app remains OPEN until compared with the same real contract snapshot.
+
+### Current safety boundary
+- No production GFC, mydb, or legacy database schema/data is modified by these changes.
+- Do not switch the existing production apps or DNS to GFC2 until one-time migration, local password setup, CI, Oracle dev verification and financial parity review all pass.
