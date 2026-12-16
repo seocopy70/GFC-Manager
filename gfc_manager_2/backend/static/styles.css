@@ -463,3 +463,12 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 #toggle-held-customers[aria-pressed="true"]{background:#fff4e8;border-color:#f0d2a9;color:#956022}
 .customer-held-tag{background:#fff1e7;color:#a45d27;font-weight:800}
 @media(max-width:680px){.customer-meta{gap:7px 13px;margin:0 0 11px;padding:0 2px}.customer-meta span{font-size:10px}.customer-list-actions{gap:5px}.customer-list-actions #toggle-held-customers{font-size:10px;padding:7px 8px}.main{width:auto}}
+
+
+/* GFC2 compact desktop dialogs: avoid unnecessarily wide editing surfaces. */
+@media (min-width: 681px){
+  .modal{max-width:min(760px,calc(100vw - 36px));}
+  .detail-modal[open]{width:min(720px,calc(100vw - 36px));max-width:720px;}
+  .contract-edit-modal[open]{width:min(780px,calc(100vw - 36px));max-width:780px;}
+  .contract-edit-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
