@@ -61,13 +61,16 @@
           </article>
         </section>
       </section>
-      <section class="toolbar" id="customers-toolbar" hidden>
-        <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
-        <button class="button primary" id="new-customer">＋ 고객 등록</button>
-      </section>
       <div id="notice" class="notice hidden" role="status"></div>
-      <section class="customer-meta" id="customers-stats" hidden>
-        <span><strong id="customer-count">—</strong> 표시 중</span><span>검색: 이름·전화번호·이메일</span><span>내 계정 고객 데이터</span>
+      <section class="content-card customer-workspace" id="customers-card" hidden>
+        <div class="section-head"><div><h2 id="customers-title">고객 목록</h2><p id="customers-description">열 제목을 눌러 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.</p></div><div class="customer-list-actions"><button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button><details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details><button class="button ghost small" id="refresh">새로고침 ↻</button></div></div>
+        <div class="workspace-toolbar customer-toolbar" id="customers-toolbar">
+          <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
+          <span class="customer-count"><strong id="customer-count">—</strong> 표시 중</span>
+          <button class="button primary" id="new-customer">＋ 고객 등록</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr id="customer-head"></tr></thead><tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table></div>
+        <div class="mobile-list" id="mobile-rows"></div>
       </section>
       <section class="content-card" id="customers-card" hidden>
         <div class="section-head"><div><h2 id="customers-title">고객 목록</h2><p id="customers-description">열 제목을 누르면 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.</p></div><div class="customer-list-actions"><button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button><details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details><button class="button ghost small" id="refresh">새로고침 ↻</button></div></div>
@@ -77,19 +80,21 @@
         </div>
         <div class="mobile-list" id="mobile-rows"></div>
       </section>
-      <section class="content-card contract-workspace" id="contracts-view" style="margin-top:18px" hidden>
+      <section class="content-card contract-workspace" id="contracts-view" hidden>
         <div class="section-head">
           <div><h2>보험계약</h2><p>계약 정보를 수정하고, 삭제 대신 보관함으로 이동하거나 다시 복원할 수 있습니다.</p></div>
-          <div class="contract-head-actions"><span id="contract-connection-status" class="tag">연결 확인 중</span> <button class="button ghost small" id="contract-refresh">새로고침 ↻</button> <button class="button primary" id="new-contract-button" type="button">＋ 새 계약 등록</button></div>
+          <div class="contract-head-actions"><span id="contract-connection-status" class="tag">연결 확인 중</span><button class="button ghost small" id="contract-refresh">새로고침 ↻</button><button class="button primary" id="new-contract-button" type="button">＋ 새 계약 등록</button></div>
         </div>
-        <div class="contract-toolbar">
+        <div class="workspace-toolbar contract-toolbar">
           <div class="contract-view-tabs"><button type="button" class="contract-view-tab active" id="show-active-contracts" data-contract-view="active">현재 계약</button><button type="button" class="contract-view-tab" id="show-archived-contracts" data-contract-view="archived">보관함 <span id="archived-contract-count"></span></button></div>
-          <div class="contract-list-filters"><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색"><select id="contract-type-filter"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select><select id="contract-status-filter"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select></div>
+          <div class="contract-filter-controls">
+            <div class="search-wrap"><span>⌕</span><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색" autocomplete="off"><kbd>검색</kbd></div>
+            <select id="contract-type-filter" class="filter-select"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
+            <select id="contract-status-filter" class="filter-select"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select>
+            <details id="contract-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="contract-column-options" class="column-options"></div></details>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table><thead><tr id="contract-head"><th>상품명</th><th>고객명</th><th>계약일</th><th>월 보험료</th><th>보험회사</th><th>계약 유형</th><th>상태</th><th></th></tr></thead>
-          <tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
-        </div>
+        <div class="table-wrap"><table><thead><tr id="contract-head"></tr></thead><tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table></div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
         <p class="form-hint">GFC2 독립 DB에 저장된 계약입니다. 수정·보관·복원은 GFC2 내부에서만 처리됩니다.</p>
       </section>
@@ -156,16 +161,16 @@
       <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2 id="contract-edit-title">계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
       <div class="form-grid">
-        <label>계약자명 / 피보험자 <b>*</b><input name="client" maxlength="200" required></label>
-        <label>상품명 / 계약명 <b>*</b><input name="title" maxlength="300" required></label>
+        <label>계약자명 / 피보험자 <input name="client" maxlength="200" required></label>
+        <label>상품명 / 계약명 <input name="title" maxlength="300" required></label>
         <label>계약 유형<select name="contract_type"><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select></label>
-        <label>보험회사 <b>*</b><input name="company" maxlength="160" value="삼성생명" required></label>
-        <label>보험상품 군 <b>*</b><select name="product_group" required><option value="종신/GI 보험">종신 / GI 보험</option><option value="건강/상해보험">건강 / 상해 보험</option><option value="연금/저축성보험">연금 / 저축성 보험</option></select></label>
-        <label>계약 상태 <b>*</b><select name="status" required><option value="정상유지">정상 유지</option><option value="정상">정상 유지(이전 GFC2 데이터)</option><option value="해지">해지</option><option value="실효">실효</option></select></label>
-        <label>계약일자 <b>*</b><input name="start_date" type="date" required></label>
+        <label>보험회사 <input name="company" maxlength="160" value="삼성생명" required></label>
+        <label>보험상품 군 <select name="product_group" required><option value="종신/GI 보험">종신 / GI 보험</option><option value="건강/상해보험">건강 / 상해 보험</option><option value="연금/저축성보험">연금 / 저축성 보험</option></select></label>
+        <label>계약 상태 <select name="status" required><option value="정상유지">정상 유지</option><option value="정상">정상 유지(이전 GFC2 데이터)</option><option value="해지">해지</option><option value="실효">실효</option></select></label>
+        <label>계약일자 <input name="start_date" type="date" required></label>
         <label>월 보험료<input name="premium" type="number" min="0" step="1" required></label>
         <label>납입기간(년)<input name="payment_years" type="number" min="1" max="100" required></label>
-        <label>환산성적 (TP) (원) <b>*</b><input name="tp" type="number" min="0" step="0.01" required></label>
+        <label>환산성적 (TP) (원) <input name="tp" type="number" min="0" step="0.01" required></label>
         <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
         <label id="termination-month-field" hidden>해지 / 실효 발생 회차<input name="termination_month" type="number" min="1" max="600" step="1" value="6"><small class="form-hint">계약 후 몇 회차에 해지 또는 실효되었는지 입력합니다.</small></label>
         <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>지급 방식과 회차, 비율·금액을 확인하거나 수정하세요.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
@@ -178,13 +183,14 @@
     <form id="customer-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
-      <div class="form-grid">
-        <label class="wide">고객 이름 <b>*</b><input name="name" maxlength="200" required placeholder="이름 입력"></label>
+      <div class="form-grid customer-form-grid">
+        <label class="wide">고객 이름<input name="name" maxlength="200" required placeholder="이름 입력"></label>
         <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
         <label>이메일<input name="email" type="email" maxlength="320" placeholder="example@email.com"></label>
         <label>고객 분류<input name="category" maxlength="100" placeholder="예: 개인, 법인"></label>
         <label>유입 경로<input name="source" maxlength="100" placeholder="예: 소개, 기존 고객"></label>
         <label class="wide">주소<input name="address" maxlength="1000" placeholder="주소 입력"></label>
+        <div class="wide customer-custom-fields"><div id="new-customer-custom-fields" class="custom-field-list"></div></div>
       </div>
       <p class="form-hint">동명이인은 등록할 수 있습니다. 이름과 전화번호가 기존 고객과 일치하면 중복 후보를 먼저 확인합니다.</p>
       <div id="duplicate-panel" class="duplicate-panel hidden"></div>
@@ -195,18 +201,18 @@
   <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
-    <div id="customer-profile-summary" class="customer-profile-summary"></div><div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">상담 이력</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
+    <div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">상담 이력</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
     <section class="tab-panel active" id="panel-profile">
-      <form id="edit-customer-form" class="form-grid compact">
+      <form id="edit-customer-form" class="form-grid customer-form-grid">
         <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
         <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
         <label>이메일<input name="email" type="email" maxlength="320"></label>
-        <label>분류<input name="category" maxlength="100"></label>
+        <label>고객 분류<input name="category" maxlength="100"></label>
         <label>유입 경로<input name="source" maxlength="100"></label>
         <label class="wide">주소<input name="address" maxlength="1000"></label>
-        <div class="wide actions-right"><button class="button primary" type="submit">정보 저장</button></div>
+        <div class="wide customer-custom-fields"><div id="edit-customer-custom-fields" class="custom-field-list"><div class="empty">불러오는 중입니다.</div></div></div>
+        <div class="wide actions-right"><button class="button primary" type="submit">변경 저장</button></div>
       </form>
-      <div class="custom-fields-card"><h3>추가 정보</h3><form id="customer-custom-fields-form"><div id="custom-field-list" class="custom-field-list"><div class="empty">불러오는 중입니다.</div></div><div class="actions-right"><button class="button primary small" type="submit">추가 정보 저장</button></div></form></div>
     </section>
     <section class="tab-panel" id="panel-phones">
       <div id="phone-list" class="history-list"></div>
