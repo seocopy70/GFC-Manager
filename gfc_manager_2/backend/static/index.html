@@ -82,7 +82,7 @@
       <section class="content-card contract-workspace" id="contracts-view" style="margin-top:18px" hidden>
         <div class="section-head">
           <div><h2>보험계약</h2><p>계약 정보를 수정하고, 삭제 대신 보관함으로 이동하거나 다시 복원할 수 있습니다.</p></div>
-          <div><span id="contract-connection-status" class="tag">연결 확인 중</span> <button class="button ghost small" id="contract-refresh">새로고침 ↻</button></div>
+          <div class="contract-head-actions"><span id="contract-connection-status" class="tag">연결 확인 중</span> <button class="button ghost small" id="contract-refresh">새로고침 ↻</button> <button class="button primary" id="new-contract-button" type="button">＋ 새 계약 등록</button></div>
         </div>
         <div class="contract-toolbar">
           <div class="contract-view-tabs"><button type="button" class="contract-view-tab active" id="show-active-contracts" data-contract-view="active">현재 계약</button><button type="button" class="contract-view-tab" id="show-archived-contracts" data-contract-view="archived">보관함 <span id="archived-contract-count"></span></button></div>
@@ -170,7 +170,7 @@
         <label>TP<input name="tp" type="number" min="0" step="0.01"></label>
         <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
         <label>종료 회차<input name="termination_month" maxlength="40"></label>
-        <label class="wide">프로모션 정보(JSON 배열)<textarea name="promotions" rows="3" spellcheck="false"></textarea></label>
+        <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>프로모션별 지급 방식과 지급 회차·금액을 입력합니다.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
         <label class="wide">메모<textarea name="memo" rows="3" maxlength="20000"></textarea></label>
       </div>
       <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
