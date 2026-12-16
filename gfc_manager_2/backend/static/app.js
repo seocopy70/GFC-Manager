@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0 };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]") };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -215,16 +215,56 @@ async function loadCustomers(){
     renderCustomers();
   } catch(e){ showError(e); $("#customer-rows").innerHTML='<tr><td colspan="6" class="empty">고객 목록을 불러오지 못했습니다.</td></tr>'; }
 }
+function customerColumnDefs(){
+  return [
+    {key:"name",label:"고객",fixed:true,get:c=>c.name||""},
+    {key:"primary_phone",label:"전화번호",get:c=>c.primary_phone||""},
+    {key:"email",label:"이메일",get:c=>c.email||""},
+    {key:"category",label:"분류",get:c=>c.category||""},
+    {key:"updated_at",label:"최근 수정",get:c=>c.updated_at||""},
+    ...(state.customFields||[]).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"" ,fieldId:f.id})),
+    {key:"actions",label:"관리",fixed:true,sortable:false}
+  ];
+}
+function renderCustomerColumnSettings(defs){
+  const host=$("#customer-column-options");if(!host)return;
+  host.innerHTML='<strong>목록에 표시할 항목</strong>'+defs.filter(c=>!c.fixed).map(c=>'<label><input type="checkbox" data-customer-column="'+esc(c.key)+'" '+(!state.customerHiddenColumns.includes(c.key)?'checked':'')+'> '+esc(c.label)+'</label>').join("");
+}
 function renderCustomers(){
   $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR");
-  if(!state.customers.length){
-    $("#custom-field-heads").outerHTML=(state.customFields||[]).map((f,i)=>"<th "+(i===(state.customFields.length-1)?'id="custom-field-heads"':"")+">"+esc(f.field_name)+"</th>").join("")||'<th id="custom-field-heads"></th>';
-    $("#customer-rows").innerHTML='<tr><td colspan="'+(6+(state.customFields||[]).length)+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
-    $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>'; return;
+  const defs=customerColumnDefs(),visible=defs.filter(c=>!state.customerHiddenColumns.includes(c.key)||c.fixed);
+  renderCustomerColumnSettings(defs);
+  $("#customer-head").innerHTML=visible.map(c=>{
+    const sortable=c.sortable!==false&&c.key!=="actions";
+    const active=state.customerSortKey===c.key;
+    const arrow=active?(state.customerSortOrder==="asc"?" ▲":" ▼"):"";
+    return '<th '+(sortable?'class="sortable-th" data-customer-sort="'+esc(c.key)+'" aria-sort="'+(active?(state.customerSortOrder==="asc"?"ascending":"descending"):"none")+'"':'')+'>'+esc(c.label)+arrow+'</th>';
+  }).join("");
+  const sorted=[...state.customers].sort((a,b)=>{
+    const col=defs.find(x=>x.key===state.customerSortKey);
+    const av=col?col.get(a):"",bv=col?col.get(b):"";
+    const an=Number(av),bn=Number(bv);
+    const cmp=av!==""&&bv!==""&&Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av).localeCompare(String(bv),"ko");
+    return cmp*(state.customerSortOrder==="asc"?1:-1);
+  });
+  if(!sorted.length){
+    $("#customer-rows").innerHTML='<tr><td colspan="'+visible.length+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
+    $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>';return;
   }
-  $("#custom-field-heads").outerHTML=(state.customFields||[]).map((f,i)=>"<th "+(i===(state.customFields.length-1)?'id="custom-field-heads"':"")+">"+esc(f.field_name)+"</th>").join("")||'<th id="custom-field-heads"></th>';
-  $("#customer-rows").innerHTML=state.customers.map(c=>{const values=state.customFieldValues[c.id]||{};const extra=(state.customFields||[]).map(f=>"<td>"+esc(values[f.id]||"—")+"</td>").join("");return `<tr data-open-customer="${esc(c.id)}"><td><strong>${esc(c.name)}</strong><small class="subline">${esc(c.email||"이메일 미등록")}</small></td><td>${esc(c.primary_phone||"미등록")}</td><td>${esc(c.email||"—")}</td><td><span class="tag">${esc(c.category||"미분류")}</span></td><td>${date(c.updated_at)}</td>${extra}<td><button class="text-button" data-open-customer="${esc(c.id)}">상세 보기 →</button></td></tr>`;}).join("");
-  $("#mobile-rows").innerHTML=state.customers.map(c=>`<button class="mobile-customer" data-open-customer="${esc(c.id)}"><span><strong>${esc(c.name)}</strong><small>${esc(c.primary_phone||"전화번호 미등록")}</small></span><span class="tag">${esc(c.category||"미분류")}</span></button>`).join("");
+  $("#customer-rows").innerHTML=sorted.map(c=>{
+    const values=state.customFieldValues[c.id]||{};
+    const cells=visible.map(col=>{
+      if(col.key==="name")return '<td><strong>'+esc(c.name)+'</strong><small class="subline">'+esc(c.email||"이메일 미등록")+'</small></td>';
+      if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
+      if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
+      if(col.key==="category")return '<td><span class="tag">'+esc(c.category||"미분류")+'</span></td>';
+      if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
+      if(col.key==="actions")return '<td><button class="text-button" data-open-customer="'+esc(c.id)+'">상세 보기 →</button></td>';
+      return '<td>'+esc(values[col.fieldId]||"—")+'</td>';
+    }).join("");
+    return '<tr data-open-customer="'+esc(c.id)+'">'+cells+'</tr>';
+  }).join("");
+  $("#mobile-rows").innerHTML=sorted.map(c=>'<button class="mobile-customer" data-open-customer="'+esc(c.id)+'"><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+'</small></span><span class="tag">'+esc(c.category||"미분류")+'</span></button>').join("");
 }
 function resetCustomerForm(){
   $("#customer-form").reset(); $("#duplicate-panel").classList.add("hidden");
@@ -350,6 +390,20 @@ document.addEventListener("click",async e=>{
 });
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
+$("#customer-head").addEventListener("click",e=>{
+ const th=e.target.closest("[data-customer-sort]");if(!th)return;
+ const key=th.dataset.customerSort;
+ if(state.customerSortKey===key)state.customerSortOrder=state.customerSortOrder==="asc"?"desc":"asc";
+ else{state.customerSortKey=key;state.customerSortOrder=key==="updated_at"?"desc":"asc";}
+ renderCustomers();
+});
+$("#customer-column-options").addEventListener("change",e=>{
+ const key=e.target.dataset.customerColumn;if(!key)return;
+ state.customerHiddenColumns=e.target.checked?state.customerHiddenColumns.filter(x=>x!==key):[...state.customerHiddenColumns,key];
+ localStorage.setItem("gfc2_customer_hidden_columns",JSON.stringify(state.customerHiddenColumns));
+ renderCustomers();
+});
+
 $("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
 $("#contract-edit-form").addEventListener("submit",submitContractEdit);
 $("#new-contract-button").addEventListener("click",openNewContract);
