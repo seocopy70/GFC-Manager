@@ -185,6 +185,8 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('data-contract-column-move', APP)
         self.assertIn('gfc2_contract_hidden_columns', APP)
         self.assertIn('gfc2_contract_column_order', APP)
+        self.assertIn('gfc2_contract_column_widths', APP)
+        self.assertIn('data-contract-resize-column', APP)
 
     def test_contract_promotion_editor_does_not_expose_raw_source_json(self):
         self.assertNotIn('원본 형식 데이터도', HTML)
