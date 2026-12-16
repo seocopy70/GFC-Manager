@@ -91,6 +91,30 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('function renderContracts()', APP)
         self.assertIn('contract-status-filter', APP)
 
+    def test_contract_list_is_product_first_and_sortable(self):
+        self.assertIn('id="contract-head"', HTML)
+        self.assertIn('data-contract-sort', APP)
+        self.assertIn('contractSortKey', APP)
+        self.assertIn('contractSortValue', APP)
+        self.assertIn('class="contract-product"', APP)
+        self.assertIn('상품명', APP)
+
+    def test_existing_promotion_data_is_normalized_and_preserved(self):
+        self.assertIn('function parsePromotionRecords', APP)
+        self.assertIn('function promotionPayouts', APP)
+        self.assertIn('group.dataset.originalPromo', APP)
+        self.assertIn('promotion-source', APP)
+        self.assertIn('return {...original,name,payouts}', APP)
+
+    def test_dashboard_contract_count_navigates_and_kpi_hint_is_removed(self):
+        self.assertRegex(HTML, r'class="dashboard-kpi clickable-kpi contract-count-kpi" data-view="contracts"')
+        self.assertNotIn('상세 내역 보기', HTML)
+
+    def test_contract_visual_hierarchy_and_readability(self):
+        self.assertIn('.contract-premium', CSS)
+        self.assertIn('.contract-status.status-active', CSS)
+        self.assertIn('.promotion-source pre', CSS)
+
     def test_cashflow_buttons_have_explicit_initial_state(self):
         self.assertIn('data-flow="all" aria-pressed="true"', HTML)
         self.assertIn('data-flow="self" aria-pressed="false"', HTML)
