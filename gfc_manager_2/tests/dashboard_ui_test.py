@@ -103,7 +103,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('function parsePromotionRecords', APP)
         self.assertIn('function promotionPayouts', APP)
         self.assertIn('group.dataset.originalPromo', APP)
-        self.assertIn('promotion-source', APP)
+        self.assertNotIn('promotion-source', APP)
         self.assertIn('return {...original,name,payouts}', APP)
 
     def test_dashboard_contract_count_navigates_and_kpi_hint_is_removed(self):
@@ -113,7 +113,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_contract_visual_hierarchy_and_readability(self):
         self.assertIn('.contract-premium', CSS)
         self.assertIn('.contract-status.status-active', CSS)
-        self.assertIn('.promotion-source pre', CSS)
+        self.assertIn('.promotion-group', CSS)
 
     def test_cashflow_buttons_have_explicit_initial_state(self):
         self.assertIn('data-flow="all" aria-pressed="true"', HTML)
@@ -133,6 +133,22 @@ class DashboardUiRegressionTests(unittest.TestCase):
                 # Flask mounts STATIC at /assets; HTML paths are relative to the app root.
                 relative = value.removeprefix("assets/")
                 self.assertTrue((STATIC / relative).is_file(), f"Missing static asset: {value}")
+
+    def test_customer_detail_has_fixed_consultation_shortcut_and_inline_composer(self):
+        self.assertLess(HTML.index('data-tab="profile"'), HTML.index('data-tab="consultations"'))
+        self.assertLess(HTML.index('data-tab="consultations"'), HTML.index('data-tab="phones"'))
+        self.assertIn('id="consultation-summary-value"', APP)
+        self.assertIn('눌러서 바로 입력', APP)
+        self.assertIn('상담 기록 추가', HTML)
+        self.assertIn('requestAnimationFrame(()=>$("#consultation-form textarea")', APP)
+
+    def test_only_one_delegated_document_click_handler_exists(self):
+        self.assertEqual(1, APP.count('document.addEventListener("click"'))
+        self.assertIn('function open(id){ const d=$("#"+id); if(!d||d.open)return; d.showModal(); }', APP)
+
+    def test_contract_promotion_editor_does_not_expose_raw_source_json(self):
+        self.assertNotIn('원본 형식 데이터도', HTML)
+        self.assertNotIn('promotion-source', APP)
 
 
 if __name__ == "__main__":
