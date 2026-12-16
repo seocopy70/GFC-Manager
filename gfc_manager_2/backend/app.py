@@ -332,17 +332,20 @@ def create_app():
     @login_required()
     def list_customers():
         q=str(request.args.get("q") or "").strip()
+        view=str(request.args.get("view") or "active").strip().lower()
+        category_filter = "AND COALESCE(c.category, '') IN ('보류','거절')" if view == "held" else "AND COALESCE(c.category, '') NOT IN ('보류','거절')"
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,
                   p.phone_number AS primary_phone FROM crm.customers c
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
-                  WHERE c.owner_id=%s AND c.deleted_at IS NULL AND
+                  WHERE c.owner_id=%s AND c.deleted_at IS NULL
+                    {category_filter} AND
                     (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
                     (SELECT 1 FROM crm.customer_phones ph WHERE ph.customer_id=c.id AND ph.owner_id=c.owner_id
                      AND ph.phone_normalized LIKE %s)))
-                  ORDER BY c.updated_at DESC LIMIT 200""",
+                  ORDER BY c.updated_at DESC LIMIT 200""".format(category_filter=category_filter),
                   (g.user["id"],q,f"%{q}%",f"%{q}%",digits(q),f"%{digits(q)}%"))
                 rows=cur.fetchall()
         return jsonify(customers=[out(x) for x in rows])
