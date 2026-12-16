@@ -331,3 +331,62 @@ input[type=checkbox]{min-height:0}
 #termination-month-field .form-hint{display:block;margin-top:5px}
 
 .contract-list-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,1fr) minmax(140px,1fr);gap:9px;align-items:center;margin:14px 0 16px}.contract-list-filters input,.contract-list-filters select{width:100%;min-width:0}.contract-workspace .contract-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.contract-view-tabs{display:flex;gap:6px}.contract-workspace tbody td{white-space:normal}@media(max-width:640px){.contract-list-filters{grid-template-columns:1fr 1fr}.contract-list-filters input{grid-column:1/-1}}
+
+/* Contract workspace: denser layout, larger type and meaningful data emphasis */
+body{font-size:15px;line-height:1.55}
+.main{padding-top:26px}
+.content-card{padding:18px 20px 8px}
+.section-head{margin-bottom:14px}
+.section-head h2{font-size:19px}
+.section-head p{font-size:13px}
+.top-tab,.settings-tab{font-size:14px;padding:10px 20px}
+table{border-spacing:0 0}
+thead th{font-size:13px;padding:12px 13px}
+tbody td{font-size:14px;padding:11px 13px}
+.contract-workspace .table-wrap{border:1px solid #e7ebf2;border-radius:10px}
+#contract-rows tr:nth-child(even){background:#fafbfe}
+#contract-rows tr:hover{background:#f0f5ff}
+#contract-head th[data-contract-sort]{cursor:pointer;user-select:none}
+#contract-head th[data-contract-sort]:hover{color:#315bd1;background:#eaf0ff}
+.contract-product strong{display:block;font-size:14px;color:#244a9a;font-weight:850}
+.contract-product small{display:block;margin-top:3px;font-size:11px;color:#7c899d}
+.contract-premium{font-size:15px!important;font-weight:850;color:#087c5b!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.contract-status{display:inline-flex;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:800;white-space:nowrap}
+.contract-status.status-active{background:#e8f7ef;color:#13784f}
+.contract-status.status-ended{background:#fff0ee;color:#c34b42}
+.contract-status.status-lapsed{background:#fff6e5;color:#a66a08}
+.contract-list-filters{gap:7px;margin:10px 0 13px}
+.contract-list-filters input,.contract-list-filters select{font-size:14px;min-height:42px}
+.contract-mobile-row{padding:14px 15px;gap:12px}
+.contract-product-name{font-size:15px!important;color:#244a9a!important}
+.contract-mobile-row small{font-size:12px!important}
+.contract-edit-modal[open]{padding:22px 25px}
+.contract-edit-modal .form-grid{gap:11px 14px}
+.contract-edit-modal .form-grid label{font-size:13px}
+.contract-edit-modal .form-grid input,.contract-edit-modal .form-grid select,.contract-edit-modal .form-grid textarea{font-size:15px;min-height:43px;padding:10px 12px}
+.promotion-editor{gap:9px}
+.promotion-editor-head{padding-bottom:8px}
+.promotion-editor-head strong{font-size:17px}
+.promotion-editor-head small{font-size:13px;line-height:1.5}
+.promotion-groups{gap:9px}
+.promotion-group{padding:12px 14px;gap:8px;background:#f7f9ff;border-color:#d6e0f5}
+.promotion-group-head label{font-size:13px}
+.promo-payout-row input,.promo-payout-row select{font-size:14px;min-height:40px;padding:8px 10px}
+.promotion-payout-head{font-size:12px}
+.promotion-source{padding:9px 11px;border:1px dashed #c7d3e8;border-radius:8px;background:#fff}
+.promotion-source summary{font-size:12px;font-weight:750;color:#3159a8;cursor:pointer}
+.promotion-source pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;color:#475569;background:#f7f9fc;padding:10px;border-radius:6px}
+.dashboard-kpi{gap:2px}
+.dashboard-kpi>small{font-size:12px}
+.dashboard-kpi.contract-count-kpi{border-color:#d8e3fa;background:linear-gradient(145deg,#fff,#f0f5ff);cursor:pointer}
+.dashboard-kpi.contract-count-kpi strong{color:#315bd1}
+.dashboard-kpi.clickable-kpi small{display:none}
+button.dashboard-kpi{text-align:left;width:100%;font:inherit}
+@media(max-width:640px){
+ .content-card{padding:15px 14px 7px}
+ .contract-edit-modal[open]{padding:16px}
+ .promotion-payout-head{display:none}
+ .promo-payout-row{grid-template-columns:1fr 1fr}
+ .contract-mobile-row{align-items:flex-start}
+ .contract-premium{font-size:15px!important}
+}
