@@ -452,3 +452,14 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
  .detail-modal[open]{width:calc(100vw - 14px);max-height:94dvh}
  .customer-profile-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Compact desktop workspace and customer list controls */
+@media(min-width:681px){.main{width:min(calc(100% - 244px),1480px);max-width:1480px;padding:26px 30px 22px}.topbar{margin-bottom:20px}.content-card{padding:17px 18px 7px}.section-head{margin-bottom:12px}td{padding:10px 11px}th{padding:9px 11px}.toolbar{margin-bottom:12px}.customer-meta{margin:0 0 13px}}
+.customer-meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:0 2px;color:#758198;font-size:11px;line-height:1.4}
+.customer-meta span{display:inline-flex;align-items:center;gap:4px}
+.customer-meta strong{font-size:13px;color:#2e4777;font-weight:800}
+.customer-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#toggle-held-customers[aria-pressed="true"]{background:#fff4e8;border-color:#f0d2a9;color:#956022}
+.customer-held-tag{background:#fff1e7;color:#a45d27;font-weight:800}
+@media(max-width:680px){.customer-meta{gap:7px 13px;margin:0 0 11px;padding:0 2px}.customer-meta span{font-size:10px}.customer-list-actions{gap:5px}.customer-list-actions #toggle-held-customers{font-size:10px;padding:7px 8px}.main{width:auto}}
