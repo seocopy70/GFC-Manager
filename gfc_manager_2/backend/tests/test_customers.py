@@ -165,7 +165,7 @@ class CustomerApiTests(unittest.TestCase):
         self.assertIn('data-view="customers"', html)
         self.assertIn('data-view="contracts"', html)
         self.assertIn('data-view="settings"', html)
-        self.assertIn('id="show-archived-contracts"', html)
+        self.assertIn('id="toggle-contract-archive"', html)
         self.assertIn('id="contract-edit-form"', html)
         self.assertIn('id="contract-edit-dialog"', html)
         self.assertIn('id="dashboard-detail-dialog"', html)
