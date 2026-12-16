@@ -44,7 +44,6 @@ async function init(){
 async function startApp(session){
   state.user=session.user;state.csrf=session.csrfToken;
   $("#user-name").textContent=session.user.username||session.user.email||"로그인 사용자";
-  $("#user-avatar").textContent=(session.user.username||"G").slice(0,1).toUpperCase();
   $("#logout-button").hidden=false;
   close("login-dialog");
   await loadCustomers();
@@ -52,6 +51,8 @@ async function startApp(session){
   await loadDashboardSettings();
   await loadDashboard();
   await loadCustomFieldSettings();
+  const initialView=({dashboard:"dashboard",customers:"customers",contracts:"contracts",settings:"settings"})[location.hash.slice(1)]||"dashboard";
+  if(initialView!=="dashboard")switchView(initialView,{history:false});
 }
 async function submitLogin(e){
   e.preventDefault();
@@ -274,7 +275,7 @@ function renderCustomers(){
       if(col.key==="name")return '<td><strong>'+esc(c.name)+'</strong><small class="subline">'+esc(c.email||"이메일 미등록")+'</small></td>';
       if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
       if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
-      if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류";return '<td><span class="tag '+(["거절","보류"].includes(category)?"customer-held-tag":"")+'">'+esc(category)+'</span></td>';}
+      if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified";return '<td><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></td>';}
       if(col.key==="consultation_summary")return '<td class="customer-consultation-cell" data-open-customer-consultations="'+esc(c.id)+'">'+(c.latest_consultation_content?'<span title="'+esc(c.latest_consultation_content)+'">'+esc(String(c.latest_consultation_content).replace(/\\s+/g," ").slice(0,55))+(String(c.latest_consultation_content).length>55?"…":"")+'</span><small>'+date(c.latest_consulted_at)+'</small>':'<span class="muted">메모 없음</span>')+'</td>';
        if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
       if(col.key==="delete")return '<td class="row-delete-cell"><button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button></td>';
@@ -282,7 +283,7 @@ function renderCustomers(){
     }).join("");
     return '<tr class="clickable-row" data-open-customer="'+esc(c.id)+'">'+cells+'</tr>';
   }).join("");
-  $("#mobile-rows").innerHTML=sorted.map(c=>'<article class="mobile-customer-row"><button type="button" class="mobile-customer" data-open-customer="'+esc(c.id)+'"><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+'</small></span><span class="tag">'+esc(c.category||"미분류")+'</span></button><button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button></article>').join("");
+  $("#mobile-rows").innerHTML=sorted.map(c=>{const category=c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified";return '<article class="mobile-customer-row"><button type="button" class="mobile-customer" data-open-customer="'+esc(c.id)+'"><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+'</small></span><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></button><button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button></article>'}).join("");
 }
 function resetCustomerForm(){
  $("#customer-form").reset(); $("#duplicate-panel").classList.add("hidden");
@@ -390,7 +391,7 @@ async function saveProfile(event){
      }
      if(Object.keys(customValues).length)await api("api/customers/"+state.active.id+"/custom-field-values",{method:"PUT",body:{values:customValues}});
      state.active=result.customer; $("#detail-name").textContent=state.active.name;
-     notice("고객 정보를 저장했습니다.","success"); await loadCustomers();
+     await loadCustomers(); close("detail-dialog"); notice("고객 정보를 저장했습니다.","success");
    } catch(e){ showError(e); }
 }
 async function addPhone(event){
@@ -667,7 +668,10 @@ async function changeCustomField(el){
  const move=el.getAttribute("data-move");if(move){const rows=[...$("#field-settings-list").querySelectorAll("[data-field]")],idx=rows.indexOf(row),other=rows[idx+Number(move)];if(!other)return;const a=Number(idx),b=Number(idx+Number(move));try{await api("api/custom-fields/"+id,{method:"PATCH",body:{sort_order:b}});await api("api/custom-fields/"+other.dataset.field,{method:"PATCH",body:{sort_order:a}});await loadCustomFieldSettings();}catch(e){showError(e);}return;}
  if(el.dataset.prop){try{const value=el.dataset.prop==="field_name"?el.value:el.dataset.prop==="options"?el.value.split(",").map(x=>x.trim()).filter(Boolean):el.checked;if(el.dataset.prop==="field_name"&&!value.trim())throw new Error("항목 이름을 입력해주세요.");await api("api/custom-fields/"+id,{method:"PATCH",body:{[el.dataset.prop]:value}});await loadCustomers();if(el.dataset.prop==="field_name")notice("항목 이름을 변경했습니다.","success");if(el.dataset.prop==="options")notice("선택값을 변경했습니다.","success");}catch(e){showError(e);}}
 }
-function switchView(view){
+function switchView(view,{history:recordHistory=true}={}){
+ const validViews=["dashboard","customers","contracts","settings"];
+ if(!validViews.includes(view))view="dashboard";
+ if(recordHistory&&location.hash!=="#"+view)history.pushState({gfc2View:view},"","#"+view);
  const map={dashboard:["dashboard-view"],customers:["customers-card"],contracts:["contracts-view"],settings:["settings-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
  $$(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
@@ -693,6 +697,7 @@ document.addEventListener("click",e=>{
  const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
  const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
 });
+window.addEventListener("popstate",()=>{const view=location.hash.slice(1)||"dashboard";switchView(view,{history:false});});
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
 $("#login-form").addEventListener("submit",submitLogin);
 $("#signup-form").addEventListener("submit",submitSignup);
