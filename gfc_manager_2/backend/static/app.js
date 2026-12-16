@@ -314,6 +314,7 @@ async function openCustomer(id,initialTab="profile"){
     $("#customer-profile-summary").innerHTML='<button type="button" class="profile-consultation-link" data-tab="consultations"><small>상담 이력</small><strong id="consultation-summary-value">불러오는 중…</strong><span>눌러서 바로 입력 ↗</span></button><div><small>전화번호</small><strong>'+esc(state.active.primary_phone||"미등록")+'</strong></div><div><small>이메일</small><strong>'+esc(state.active.email||"미등록")+'</strong></div><div><small>분류</small><strong>'+esc(state.active.category||"미분류")+'</strong></div><div><small>최근 수정</small><strong>'+date(state.active.updated_at)+'</strong></div>';
     const form=$("#edit-customer-form");
     for(const k of ["name","email","address","category","source"]) form.elements[k].value=state.active[k]||"";
+    form.elements.phone.value=(result.phones||[]).find(p=>p.is_primary&&!p.valid_to)?.phone_number||"";
     await Promise.all([loadPhones(),loadConsultations(),loadCustomFields()]);
     switchTab(initialTab); open("detail-dialog");
   } catch(e){ showError(e); }
@@ -357,10 +358,19 @@ async function saveProfile(event){
   event.preventDefault();
   const d=formObject(event.currentTarget);
   try {
+    const before=await api("api/customers/"+state.active.id);
+    const currentPhone=(before.phones||[]).find(p=>p.is_primary&&!p.valid_to)?.phone_number||"";
+    const nextPhone=(d.phone||"").trim();
     const result=await api("api/customers/"+state.active.id,{method:"PATCH",body:{
       name:d.name.trim(),email:d.email.trim()||null,address:d.address.trim()||null,
       category:d.category.trim()||null,source:d.source.trim()||null
     }});
+    if(nextPhone!==currentPhone){
+      const active=(before.phones||[]).find(p=>p.is_primary&&!p.valid_to);
+      if(active)await api("api/customers/"+state.active.id+"/phones/"+active.id+"/end",{method:"POST",body:{}});
+      if(nextPhone)await api("api/customers/"+state.active.id+"/phones",{method:"POST",body:{phone:nextPhone,isPrimary:true}});
+      await loadPhones();
+    }
     state.active=result.customer; $("#detail-name").textContent=state.active.name;
     notice("고객 정보를 저장했습니다.","success"); await loadCustomers();
   } catch(e){ showError(e); }
