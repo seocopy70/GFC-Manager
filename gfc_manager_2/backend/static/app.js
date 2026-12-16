@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0 };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0 };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -106,27 +106,87 @@ function renderContracts(){
   $("#contract-rows").innerHTML=rows.length?rows.map(c=>'<tr><td><strong>'+esc(c.client||"고객 미기재")+'</strong></td><td>'+esc(c.title||"상품명 미기재")+'</td><td>'+esc(c.contract_type||"—")+'</td><td>'+esc(c.company||"—")+'</td><td>'+Number(c.premium||0).toLocaleString("ko-KR")+'원</td><td>'+esc(c.status||"—")+'</td><td>'+date(c.start_date)+'</td><td class="contract-actions">'+action(c)+'</td></tr>').join(""):'<tr><td colspan="8" class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</td></tr>';
   $("#contract-mobile-rows").innerHTML=rows.length?rows.map(c=>'<article class="history-row contract-mobile-row"><div><strong>'+esc(c.client||"고객 미기재")+' · '+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.contract_type||"—")+' · '+Number(c.premium||0).toLocaleString("ko-KR")+'원 · '+esc(c.status||"—")+'</small><small>'+date(c.start_date)+'</small></div><div class="contract-actions">'+action(c)+'</div></article>').join(""):'<div class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</div>';
 }
+function renderPromotionEditor(promotions=[]){
+  const host=$("#promotion-groups");
+  host.innerHTML="";
+  (Array.isArray(promotions)?promotions:[]).forEach(p=>addPromotionGroup(p));
+}
+function addPromotionGroup(promo={}){
+  const host=$("#promotion-groups");
+  const group=document.createElement("section");
+  group.className="promotion-group";
+  const standard=["건강상해보너스","상품프로모션","지점지원금"];
+  const name=String(promo.name||"상품프로모션");
+  const custom=!standard.includes(name);
+  group.innerHTML=`<div class="promotion-group-head"><label>프로모션 종류<select class="promo-name"><option>건강상해보너스</option><option>상품프로모션</option><option>지점지원금</option><option value="__custom__">기타 직접 입력</option></select></label><input class="promo-custom-name" placeholder="프로모션 이름 입력" maxlength="120"><button type="button" class="text-button danger-text promo-remove">삭제</button></div><div class="promotion-payout-head"><span>지급 방식</span><span>지급 회차</span><span>비율 / 금액</span><span></span></div><div class="promo-payouts"></div><button type="button" class="button ghost small promo-add-payout">＋ 지급 회차 추가</button>`;
+  const select=group.querySelector(".promo-name"), customInput=group.querySelector(".promo-custom-name");
+  select.value=custom? "__custom__":name;
+  customInput.value=custom?name:"";
+  customInput.hidden=!custom;
+  select.addEventListener("change",()=>{customInput.hidden=select.value!=="__custom__";});
+  group.querySelector(".promo-remove").addEventListener("click",()=>group.remove());
+  const payouts=group.querySelector(".promo-payouts");
+  const addPayout=(v={})=>{
+    const row=document.createElement("div");row.className="promo-payout-row";
+    row.innerHTML=`<select class="promo-type"><option value="percent">월초 대비 (%)</option><option value="amount">고정 금액 (원)</option></select><input class="promo-month" type="number" min="1" max="600" placeholder="지급 회차"><input class="promo-value" type="number" min="0" step="0.01" placeholder="비율 또는 금액"><button type="button" class="text-button danger-text" aria-label="지급 회차 삭제">×</button>`;
+    row.querySelector(".promo-type").value=v.type||"percent";
+    row.querySelector(".promo-month").value=v.afterPaymentMonth??1;
+    row.querySelector(".promo-value").value=v.value??"";
+    row.querySelector("button").addEventListener("click",()=>row.remove());
+    payouts.appendChild(row);
+  };
+  (Array.isArray(promo.payouts)&&promo.payouts.length?promo.payouts:[{type:"percent",value:300,afterPaymentMonth:1}]).forEach(addPayout);
+  group.querySelector(".promo-add-payout").addEventListener("click",()=>addPayout());
+  host.appendChild(group);
+}
+function collectPromotions(){
+  return $$(".promotion-group").map(group=>{
+    const select=group.querySelector(".promo-name");
+    const name=select.value==="__custom__"?group.querySelector(".promo-custom-name").value.trim():select.value;
+    if(!name) throw new Error("프로모션 이름을 입력해주세요.");
+    const payouts=$$(".promo-payout-row",group).map(row=>{
+      const month=Number(row.querySelector(".promo-month").value),value=Number(row.querySelector(".promo-value").value);
+      if(!Number.isInteger(month)||month<1||!Number.isFinite(value)||value<0) throw new Error("프로모션 지급 회차와 금액을 확인해주세요.");
+      return {type:row.querySelector(".promo-type").value,value,afterPaymentMonth:month};
+    });
+    if(!payouts.length) throw new Error("프로모션마다 지급 회차를 하나 이상 입력해주세요.");
+    return {name,payouts};
+  });
+}
 function openContractEdit(id){
   const c=state.contracts.find(x=>x.id===id);if(!c)return;
-  state.editingContractId=id;
+  state.editingContractId=id;state.creatingContract=false;
   const f=$("#contract-edit-form");
   for(const key of ["client","title","contract_type","company","product_group","status","premium","payment_years","tp","surrender_value_16","termination_month","memo"])f.elements[key].value=c[key]??"";
   f.elements.start_date.value=(c.start_date||"").slice(0,10);
-  f.elements.promotions.value=JSON.stringify(c.promotions||[],null,2);
+  renderPromotionEditor(c.promotions||[]);
+  $("#contract-edit-title").textContent="계약 정보 수정";
+  $("#save-contract").textContent="변경 저장";
+  open("contract-edit-dialog");
+}
+function openNewContract(){
+  state.editingContractId=null;state.creatingContract=true;
+  const f=$("#contract-edit-form");f.reset();
+  f.elements.contract_type.value="진성계약";f.elements.status.value="정상";
+  f.elements.payment_years.value=20;
+  renderPromotionEditor([]);
+  $("#contract-edit-title").textContent="새 계약 등록";
+  $("#save-contract").textContent="계약 등록";
   open("contract-edit-dialog");
 }
 async function submitContractEdit(e){
-  e.preventDefault();if(!state.editingContractId)return;
+  e.preventDefault();
+  if(!state.editingContractId&&!state.creatingContract)return;
   const f=$("#contract-edit-form"),d=formObject(f);
-  let promotions=[];
-  try{promotions=d.promotions.trim()?JSON.parse(d.promotions):[];}catch(_){showError(new Error("프로모션 정보는 올바른 JSON 배열로 입력해주세요."));return;}
-  if(!Array.isArray(promotions)){showError(new Error("프로모션 정보는 JSON 배열이어야 합니다."));return;}
+  let promotions;
+  try{promotions=collectPromotions();}catch(err){showError(err);return;}
   const payload={...d,premium:Number(d.premium||0),payment_years:Number(d.payment_years||20),tp:Number(d.tp||0),surrender_value_16:Number(d.surrender_value_16||0),promotions};
   try{
-    await api("api/contracts/"+state.editingContractId,{method:"PATCH",body:payload});
-    close("contract-edit-dialog");state.editingContractId=null;
+    if(state.creatingContract) await api("api/contracts",{method:"POST",body:payload});
+    else await api("api/contracts/"+state.editingContractId,{method:"PATCH",body:payload});
+    const wasCreating=state.creatingContract;close("contract-edit-dialog");state.editingContractId=null;state.creatingContract=false;
     await loadContracts(false);await loadDashboard();
-    notice("계약 정보를 저장했습니다.","success");
+    notice(wasCreating?"계약을 등록했습니다.":"계약 정보를 저장했습니다.","success");
   }catch(err){showError(err);}
 }
 async function archiveContract(id){
@@ -292,6 +352,8 @@ $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("custo
 $("#refresh").addEventListener("click",loadCustomers);
 $("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
 $("#contract-edit-form").addEventListener("submit",submitContractEdit);
+$("#new-contract-button").addEventListener("click",openNewContract);
+$("#add-promotion").addEventListener("click",()=>addPromotionGroup());
 $("#search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(loadCustomers,250);});
 $("#customer-form").addEventListener("submit",e=>{e.preventDefault();submitCustomer(false);});
 $("#force-create").addEventListener("click",()=>submitCustomer(true));
