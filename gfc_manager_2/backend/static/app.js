@@ -197,7 +197,7 @@ function customerColumnDefs(){
     {key:"primary_phone",label:"전화번호",get:c=>c.primary_phone||""},
     {key:"email",label:"이메일",get:c=>c.email||""},
     {key:"category",label:"분류",get:c=>c.category||""},
-    {key:"consultation_summary",label:"최근 상담",get:c=>c.latest_consultation_content||""},
+    {key:"consultation_summary",label:"메모",get:c=>c.latest_consultation_content||""},
     {key:"updated_at",label:"최근 수정",get:c=>c.updated_at||""},
     ...(state.customFields||[]).filter(f=>f.is_visible&&f.show_in_list).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"",fieldId:f.id})),
     {key:"actions",label:"관리",fixed:true,sortable:false}
@@ -314,7 +314,7 @@ async function openCustomer(id){
   } catch(e){ showError(e); }
 }
 function switchTab(name){
-  $$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  $(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   $$(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
   if(name==="consultations")requestAnimationFrame(()=>$("#consultation-form textarea")?.focus({preventScroll:true}));
 }
@@ -625,7 +625,7 @@ async function changeCustomField(el){
 function switchView(view){
  const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],settings:["settings-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
- $$$(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+ $(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
  $(".settings-tab").classList.toggle("active",view==="settings");
  if(view==="settings")$(".settings-tab").setAttribute("aria-current","page");else $(".settings-tab").removeAttribute("aria-current");
  $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"GFC Manager 2.0";
@@ -643,7 +643,7 @@ document.addEventListener("click",e=>{
  const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
  const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
  const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
- const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
+ const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
 $("#login-form").addEventListener("submit",submitLogin);
