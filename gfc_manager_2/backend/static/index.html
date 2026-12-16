@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/gfc2/">
   <meta name="theme-color" content="#f5f7fb">
   <title>GFC Manager 2.0</title>
   <script defer src="assets/js/financial-engine.js" onerror="this.src='/gfc2/assets/js/financial-engine.js'"></script>
@@ -20,7 +21,7 @@
           <button class="top-tab" type="button" data-view="customers">고객</button>
           <button class="top-tab" type="button" data-view="contracts">계약</button>
         </nav>
-        <div class="user-area"><button class="settings-tab" type="button" data-view="settings">⚙ 설정</button><span id="user-name">로그인 필요</span><span class="avatar" id="user-avatar">G</span><button class="logout-button" id="logout-button" type="button" hidden>로그아웃</button></div>
+        <div class="user-area"><button class="settings-tab icon-only" type="button" data-view="settings" aria-label="설정" title="설정">⚙</button><span id="user-name">로그인 필요</span><button class="logout-button" id="logout-button" type="button" hidden>로그아웃</button></div>
       </header>
       
       <section id="dashboard-view" class="dashboard-view">
@@ -66,11 +67,11 @@
         <div class="workspace-toolbar customer-toolbar" id="customers-toolbar">
           <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
           <span class="customer-count"><strong id="customer-count">—</strong> 표시 중</span>
-          <select id="customer-category-filter" class="filter-select" aria-label="고객 분류"><option value="">전체 분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
-          <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">전체 유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
+          <select id="customer-category-filter" class="filter-select" aria-label="고객 분류"><option value="">분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
+          <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
           <button class="button primary icon-add-button" id="new-customer" type="button" aria-label="고객 등록" title="고객 등록">＋</button>
           <button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button>
-          <details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details>
+          <details id="customer-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="customer-column-options" class="column-options"></div></details>
         </div>
         <div class="table-wrap"><table><thead><tr id="customer-head"></tr></thead><tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table></div>
         <div class="mobile-list" id="mobile-rows"></div>
@@ -83,7 +84,7 @@
             <select id="contract-type-filter" class="filter-select"><option value="">계약유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
             <select id="contract-status-filter" class="filter-select"><option value="">유지</option><option value="정상유지">정상</option><option value="해지">해지</option><option value="실효">실효</option></select>
             <button type="button" class="contract-view-tab" id="toggle-contract-archive" aria-pressed="false">보관함 보기</button>
-            <details id="contract-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="contract-column-options" class="column-options"></div></details>
+            <details id="contract-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="contract-column-options" class="column-options"></div></details>
             <button class="button primary icon-add-button" id="new-contract-button" type="button" aria-label="계약 등록" title="계약 등록">＋</button>
           </div>
         </div>
@@ -172,50 +173,54 @@
       <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
     </form>
   </dialog>
-  <dialog id="customer-dialog" class="modal" aria-labelledby="customer-form-title">
+  <dialog id="customer-dialog" class="modal customer-form-modal" aria-labelledby="customer-form-title">
     <form id="customer-form" method="dialog">
       <div class="modal-head"><div><span class="eyebrow">NEW CUSTOMER</span><h2 id="customer-form-title">새 고객 등록</h2></div><button type="button" class="icon-button" data-close="customer-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
-      <div class="form-grid customer-form-grid">
-        <label class="wide">고객 이름<input name="name" maxlength="200" required placeholder="이름 입력"></label>
-        <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
-        <label>이메일<input name="email" type="email" maxlength="320" placeholder="example@email.com"></label>
-        <label>고객 분류<input name="category" maxlength="100" placeholder="예: 개인, 법인"></label>
-        <label>유입 경로<input name="source" maxlength="100" placeholder="예: 소개, 기존 고객"></label>
-        <label class="wide">주소<input name="address" maxlength="1000" placeholder="주소 입력"></label>
-        <div class="wide customer-custom-fields"><div id="new-customer-custom-fields" class="custom-field-list"></div></div>
+      <div class="customer-form-scroll">
+        <div class="form-grid customer-form-grid">
+          <label class="wide">고객 이름<input name="name" maxlength="200" required placeholder="이름 입력"></label>
+          <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
+          <label>이메일<input name="email" type="email" maxlength="320" placeholder="example@email.com"></label>
+          <label>고객 분류<input name="category" maxlength="100" placeholder="예: 개인, 법인"></label>
+          <label>유입 경로<input name="source" maxlength="100" placeholder="예: 소개, 기존 고객"></label>
+          <label class="wide">주소<input name="address" maxlength="1000" placeholder="주소 입력"></label>
+          <div class="wide customer-custom-fields"><div id="new-customer-custom-fields" class="custom-field-list"></div></div>
+        </div>
+        <p class="form-hint">동명이인은 등록할 수 있습니다. 이름과 전화번호가 기존 고객과 일치하면 중복 후보를 먼저 확인합니다.</p>
+        <div id="duplicate-panel" class="duplicate-panel hidden"></div>
       </div>
-      <p class="form-hint">동명이인은 등록할 수 있습니다. 이름과 전화번호가 기존 고객과 일치하면 중복 후보를 먼저 확인합니다.</p>
-      <div id="duplicate-panel" class="duplicate-panel hidden"></div>
-      <div class="modal-actions"><button type="button" class="button ghost" data-close="customer-dialog">취소</button><button type="submit" class="button primary icon-add-button" id="save-customer" aria-label="고객 등록" title="고객 등록">＋</button></div>
+      <div class="modal-actions"><button type="button" class="button ghost" data-close="customer-dialog">취소</button><button type="submit" class="button primary" id="save-customer">고객 등록</button></div>
     </form>
   </dialog>
 
-  <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
+  <dialog id="detail-dialog" class="modal detail-modal customer-detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
     <div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">메모</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
-    <section class="tab-panel active" id="panel-profile">
-      <form id="edit-customer-form" class="form-grid customer-form-grid">
-        <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
-        <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
-        <label>이메일<input name="email" type="email" maxlength="320"></label>
-        <label>고객 분류<input name="category" maxlength="100"></label>
-        <label>유입 경로<input name="source" maxlength="100"></label>
-        <label class="wide">주소<input name="address" maxlength="1000"></label>
-        <div class="wide customer-custom-fields"><div id="edit-customer-custom-fields" class="custom-field-list"><div class="empty">불러오는 중입니다.</div></div></div>
-        <div class="wide actions-right"><button class="button primary" type="submit">변경 저장</button></div>
-      </form>
-    </section>
-    <section class="tab-panel" id="panel-phones">
-      <div id="phone-list" class="history-list"></div>
-      <form id="phone-form" class="inline-form"><input name="phone" required inputmode="tel" placeholder="새 전화번호"><label class="check-label"><input type="checkbox" name="isPrimary" checked> 대표번호</label><button class="button primary small">번호 추가</button></form>
-      <p class="form-hint">번호 변경 시 기존 번호의 사용 종료를 기록하고 새 번호를 추가합니다. 과거 번호는 삭제하지 않습니다.</p>
-    </section>
-    <section class="tab-panel" id="panel-consultations">
-      <form id="consultation-form" class="consult-form"><label>메모 입력<textarea name="content" rows="2" maxlength="20000" required placeholder="여기를 눌러 메모를 바로 입력하세요."></textarea></label><div class="consult-form-actions"><small>저장하면 메모에 날짜순으로 추가됩니다.</small><button class="button primary small" type="submit">메모 추가</button></div></form>
-      <div id="consultation-list" class="history-list"></div>
-    </section>
+    <div class="customer-detail-scroll">
+      <section class="tab-panel active" id="panel-profile">
+        <form id="edit-customer-form" class="form-grid customer-form-grid">
+          <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
+          <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
+          <label>이메일<input name="email" type="email" maxlength="320"></label>
+          <label>고객 분류<input name="category" maxlength="100"></label>
+          <label>유입 경로<input name="source" maxlength="100"></label>
+          <label class="wide">주소<input name="address" maxlength="1000"></label>
+          <div class="wide customer-custom-fields"><div id="edit-customer-custom-fields" class="custom-field-list"><div class="empty">불러오는 중입니다.</div></div></div>
+        </form>
+      </section>
+      <section class="tab-panel" id="panel-phones">
+        <div id="phone-list" class="history-list"></div>
+        <form id="phone-form" class="inline-form"><input name="phone" required inputmode="tel" placeholder="새 전화번호"><label class="check-label"><input type="checkbox" name="isPrimary" checked> 대표번호</label><button class="button primary small">번호 추가</button></form>
+        <p class="form-hint">번호 변경 시 기존 번호의 사용 종료를 기록하고 새 번호를 추가합니다. 과거 번호는 삭제하지 않습니다.</p>
+      </section>
+      <section class="tab-panel" id="panel-consultations">
+        <form id="consultation-form" class="consult-form"><label>메모 입력<textarea name="content" rows="2" maxlength="20000" required placeholder="여기를 눌러 메모를 바로 입력하세요."></textarea></label><div class="consult-form-actions"><small>저장하면 메모에 날짜순으로 추가됩니다.</small><button class="button primary small" type="submit">메모 추가</button></div></form>
+        <div id="consultation-list" class="history-list"></div>
+      </section>
+    </div>
+    <div class="modal-actions customer-detail-actions"><button type="button" class="button ghost" data-close="detail-dialog">취소</button><button type="submit" form="edit-customer-form" class="button primary" id="save-customer-profile">변경 저장</button></div>
   </dialog>
 
   <dialog id="confirm-dialog" class="modal confirm-modal" aria-labelledby="confirm-title">
