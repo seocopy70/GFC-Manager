@@ -205,8 +205,8 @@ async function loadCustomers(){
   const q=$("#search").value.trim();
   const params=new URLSearchParams();if(q)params.set("q",q);if(state.customerView==="held")params.set("view","held");
   try {
-    const [result,custom]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/custom-field-list-values")]);
-    state.customers=result.customers||[];state.customFields=custom.fields||[];state.customFieldValues={};
+    const [result,custom,fieldDefs]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/custom-field-list-values"),api("api/custom-fields")]);
+    state.customers=result.customers||[];state.customFields=fieldDefs.custom_fields||[];state.customFieldValues={};
     (custom.values||[]).forEach(v=>{state.customFieldValues[v.customer_id] ||= {};state.customFieldValues[v.customer_id][v.field_id]=v.field_value;});
     renderCustomers();
   } catch(e){ showError(e); $("#customer-rows").innerHTML='<tr><td colspan="6" class="empty">고객 목록을 불러오지 못했습니다.</td></tr>'; }
