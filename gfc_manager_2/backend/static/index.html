@@ -66,13 +66,11 @@
         <button class="button primary" id="new-customer">＋ 고객 등록</button>
       </section>
       <div id="notice" class="notice hidden" role="status"></div>
-      <section class="stats" id="customers-stats" hidden>
-        <div class="stat-card"><span>검색 결과</span><strong id="customer-count">—</strong><small>현재 목록 기준</small></div>
-        <div class="stat-card"><span>빠른 검색</span><strong>이름 · 전화</strong><small>현재 및 과거 번호 포함</small></div>
-        <div class="stat-card"><span>데이터 범위</span><strong>내 고객</strong><small>계정별 접근 권한 적용</small></div>
+      <section class="customer-meta" id="customers-stats" hidden>
+        <span><strong id="customer-count">—</strong> 표시 중</span><span>검색: 이름·전화번호·이메일</span><span>내 계정 고객 데이터</span>
       </section>
       <section class="content-card" id="customers-card" hidden>
-        <div class="section-head"><div><h2>고객 목록</h2><p>열 제목을 누르면 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.</p></div><div class="customer-list-actions"><details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details><button class="button ghost small" id="refresh">새로고침 ↻</button></div></div>
+        <div class="section-head"><div><h2 id="customers-title">고객 목록</h2><p id="customers-description">열 제목을 누르면 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.</p></div><div class="customer-list-actions"><button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button><details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details><button class="button ghost small" id="refresh">새로고침 ↻</button></div></div>
         <div class="table-wrap">
           <table><thead><tr id="customer-head"></tr></thead>
           <tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table>
