@@ -86,7 +86,7 @@
         </div>
         <div class="contract-toolbar">
           <div class="contract-view-tabs"><button type="button" class="contract-view-tab active" id="show-active-contracts" data-contract-view="active">현재 계약</button><button type="button" class="contract-view-tab" id="show-archived-contracts" data-contract-view="archived">보관함 <span id="archived-contract-count"></span></button></div>
-          <span class="form-hint">삭제한 계약은 영구 삭제되지 않고 보관되며 언제든 복원할 수 있습니다.</span>
+          <div class="contract-list-filters"><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색"><select id="contract-type-filter"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select><select id="contract-status-filter"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select></div>
         </div>
         <div class="table-wrap">
           <table><thead><tr><th>고객</th><th>상품</th><th>계약 유형</th><th>회사</th><th>월 보험료</th><th>상태</th><th>계약일</th><th>관리</th></tr></thead>
@@ -163,7 +163,7 @@
         <label>계약 유형<select name="contract_type"><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select></label>
         <label>보험회사 <b>*</b><input name="company" maxlength="160" value="삼성생명" required></label>
         <label>보험상품 군 <b>*</b><select name="product_group" required><option value="종신/GI 보험">종신 / GI 보험</option><option value="건강/상해보험">건강 / 상해 보험</option><option value="연금/저축성보험">연금 / 저축성 보험</option></select></label>
-        <label>계약 상태 <b>*</b><select name="status" required><option value="정상">정상 유지</option><option value="정상유지">정상 유지(기존 데이터)</option><option value="해지">해지</option><option value="실효">실효</option></select></label>
+        <label>계약 상태 <b>*</b><select name="status" required><option value="정상유지">정상 유지</option><option value="정상">정상 유지(이전 GFC2 데이터)</option><option value="해지">해지</option><option value="실효">실효</option></select></label>
         <label>계약일자 <b>*</b><input name="start_date" type="date" required></label>
         <label>월 보험료<input name="premium" type="number" min="0" step="1" required></label>
         <label>납입기간(년)<input name="payment_years" type="number" min="1" max="100" required></label>
