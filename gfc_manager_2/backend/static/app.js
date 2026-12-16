@@ -84,18 +84,14 @@ async function logout(){
 }
 async function loadContracts(archived=state.contractArchived){
   state.contractArchived=!!archived;
-  const status=$("#contract-connection-status");
   try {
     const result=await api("api/contracts"+(archived?"?archived=true":""));
     if(archived) state.archivedContracts=result.contracts||[];
     else state.contracts=result.contracts||[];
-    status.textContent="";
     $("#toggle-contract-archive").textContent=archived?"현재 계약 보기":"보관함 보기";
     $("#toggle-contract-archive").setAttribute("aria-pressed",String(archived));
-    $("#archived-contract-count").textContent=state.archivedContracts.length?"("+state.archivedContracts.length+")":"";
     renderContracts();
   } catch(e) {
-    status.textContent="계약 DB 연결 확인 필요";
     $("#contract-rows").innerHTML='<tr><td colspan="8" class="empty">계약 목록을 불러오지 못했습니다: '+esc(e.message)+'</td></tr>';
     $("#contract-mobile-rows").innerHTML='<div class="empty">계약 목록을 불러오지 못했습니다.</div>';
   }
@@ -249,8 +245,6 @@ function renderCustomers(){
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
   const filtered=state.customers.filter(c=>(!categoryFilter||c.category===categoryFilter)&&(!sourceFilter||c.source===sourceFilter));
   $("#customer-count").textContent=filtered.length.toLocaleString("ko-KR")+"명";
-  $("#customers-title").textContent="";
-  $("#customers-description").textContent="";
   $("#toggle-held-customers").textContent=state.customerView==="held"?"← 일반 고객 목록":"보류·거절 고객 보기";
   $("#toggle-held-customers").setAttribute("aria-pressed",state.customerView==="held"?"true":"false");
   const defs=orderedCustomerColumns(customerColumnDefs()),visible=defs.filter(c=>!state.customerHiddenColumns.includes(c.key)||c.fixed);
