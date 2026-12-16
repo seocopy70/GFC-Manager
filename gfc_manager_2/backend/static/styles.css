@@ -472,3 +472,19 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   .contract-edit-modal[open]{width:min(780px,calc(100vw - 36px));max-width:780px;}
   .contract-edit-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+
+/* Direct-row editing and icon-only delete controls */
+.clickable-row{cursor:pointer}
+.clickable-row:hover{background:#f4f7fd}
+.clickable-row td{transition:background .12s ease}
+.customer-consultation-cell{cursor:pointer;color:#3159a8}
+.customer-consultation-cell:hover{background:#edf3ff}
+.row-delete-heading,.row-delete-cell{width:42px;min-width:42px;text-align:center}
+.trash-button{width:30px;height:30px;min-width:30px;padding:0;border:1px solid #e5d6d6;border-radius:8px;background:#fff;color:#a54b4b;font-size:14px;line-height:1}
+.trash-button:hover{background:#fff1f1;border-color:#e8bcbc}
+.contract-mobile-row{cursor:pointer}
+.contract-mobile-row:hover{background:#f4f7fd}
+#edit-customer-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}
+#edit-customer-form .wide{grid-column:1/-1}
+@media(max-width:640px){#edit-customer-form{grid-template-columns:minmax(0,1fr)}#edit-customer-form .wide{grid-column:1}}
