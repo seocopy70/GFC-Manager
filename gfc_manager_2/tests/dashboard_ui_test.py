@@ -21,6 +21,10 @@ class DashboardUiRegressionTests(unittest.TestCase):
         ):
             self.assertIn(f'id="{element_id}"', HTML)
 
+    def test_workspace_container_ids_are_unique(self):
+        self.assertEqual(1, HTML.count('id="customers-card"'))
+        self.assertEqual(1, HTML.count('id="contracts-view"'))
+
     def test_hidden_attribute_wins_over_dashboard_display_rule(self):
         self.assertRegex(CSS, r'(?m)^\[hidden\]\s*\{\s*display\s*:\s*none\s*!important\s*\}')
         self.assertIn('$("#"+id).hidden=key!==view', APP)
