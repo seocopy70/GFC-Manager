@@ -297,6 +297,7 @@ function collectCustomerCustomFieldValues(hostSelector){
 function renderCustomerCustomFieldInputs(hostSelector,fields,values={}){
  const host=$(hostSelector);if(!host)return;
  const visible=(fields||[]).filter(f=>f.is_visible&&f.show_in_form).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+ if(host.parentElement)host.parentElement.hidden=!visible.length;
  host.innerHTML=visible.length?visible.map(f=>{
   const value=values[f.id]??f.field_value??"",options=String(f.options||"").split(String.fromCharCode(10)).filter(Boolean);let control="";
   if(f.field_type==="multiselect"){const selected=String(value||"").split(",");control='<select name="'+esc(f.id)+'" multiple>'+options.map(o=>'<option value="'+esc(o)+'" '+(selected.includes(o)?'selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';}
