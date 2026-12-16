@@ -337,9 +337,11 @@ def create_app():
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,
-                  p.phone_number AS primary_phone FROM crm.customers c
+                  p.phone_number AS primary_phone, lc.content AS latest_consultation_content, lc.consulted_at AS latest_consulted_at FROM crm.customers c
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
+                  LEFT JOIN LATERAL (SELECT content,consulted_at FROM crm.consultations
+                    WHERE customer_id=c.id AND owner_id=c.owner_id ORDER BY consulted_at DESC,created_at DESC LIMIT 1) lc ON TRUE
                   WHERE c.owner_id=%s AND c.deleted_at IS NULL
                     {category_filter} AND
                     (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
