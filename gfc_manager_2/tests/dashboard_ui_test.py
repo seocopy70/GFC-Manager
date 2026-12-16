@@ -85,6 +85,12 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('.customer-profile-summary', CSS)
         self.assertIn('.consultation p', CSS)
 
+    def test_contract_list_search_and_filters_exist(self):
+        for element_id in ("contract-list-search", "contract-type-filter", "contract-status-filter"):
+            self.assertIn('id="' + element_id + '"', HTML)
+        self.assertIn('function renderContracts()', APP)
+        self.assertIn('contract-status-filter', APP)
+
     def test_cashflow_buttons_have_explicit_initial_state(self):
         self.assertIn('data-flow="all" aria-pressed="true"', HTML)
         self.assertIn('data-flow="self" aria-pressed="false"', HTML)
