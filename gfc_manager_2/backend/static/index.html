@@ -26,8 +26,8 @@
       <section id="dashboard-view" class="dashboard-view">
         <section class="dashboard-primary-grid">
           <div class="dashboard-kpis">
-            <article class="dashboard-kpi"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></article>
-            <button type="button" class="dashboard-kpi clickable-kpi" data-detail="income" aria-haspopup="dialog"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong><small>상세 내역 보기 ↗</small></button>
+            <button type="button" class="dashboard-kpi clickable-kpi contract-count-kpi" data-view="contracts"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></button>
+            <button type="button" class="dashboard-kpi clickable-kpi" data-detail="income" aria-haspopup="dialog"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong></button>
             <button type="button" class="dashboard-kpi clickable-kpi" data-detail="expense" aria-haspopup="dialog"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong><small>상세 내역 보기 ↗</small></button>
             <button type="button" class="dashboard-kpi clickable-kpi" data-detail="net" aria-haspopup="dialog"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong><small>상세 내역 보기 ↗</small></button>
           </div>
@@ -89,7 +89,7 @@
           <div class="contract-list-filters"><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색"><select id="contract-type-filter"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select><select id="contract-status-filter"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select></div>
         </div>
         <div class="table-wrap">
-          <table><thead><tr><th>고객</th><th>상품</th><th>계약 유형</th><th>회사</th><th>월 보험료</th><th>상태</th><th>계약일</th><th>관리</th></tr></thead>
+          <table><thead><tr id="contract-head"><th>상품명</th><th>고객명</th><th>계약일</th><th>월 보험료</th><th>보험회사</th><th>계약 유형</th><th>상태</th><th>관리</th></tr></thead>
           <tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
         </div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
@@ -170,7 +170,7 @@
         <label>환산성적 (TP) (원) <b>*</b><input name="tp" type="number" min="0" step="0.01" required></label>
         <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
         <label id="termination-month-field" hidden>해지 / 실효 발생 회차<input name="termination_month" type="number" min="1" max="600" step="1" value="6"><small class="form-hint">계약 후 몇 회차에 해지 또는 실효되었는지 입력합니다.</small></label>
-        <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>프로모션별 지급 방식과 지급 회차·금액을 입력합니다.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
+        <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>기존 프로모션 데이터는 자동으로 불러옵니다. 지급 회차와 비율·금액을 확인하거나 수정하세요. 원본 형식 데이터도 아래에서 확인할 수 있습니다.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
         <label class="wide">메모<textarea name="memo" rows="3" maxlength="20000"></textarea></label>
       </div>
       <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
