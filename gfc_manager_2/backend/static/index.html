@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
   <title>GFC Manager 2.0</title>
-  <script defer src="assets/js/financial-engine.js"></script>
-  <link rel="stylesheet" href="assets/styles.css">
+  <script defer src="/gfc2/assets/js/financial-engine.js?v=20261216-2"></script>
+  <link rel="stylesheet" href="/gfc2/assets/styles.css?v=20261216-2">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script defer src="assets/app.js"></script>
+  <script defer src="/gfc2/assets/app.js?v=20261216-2"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -87,7 +87,7 @@
           <div class="contract-list-filters"><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색"><select id="contract-type-filter"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select><select id="contract-status-filter"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select></div>
         </div>
         <div class="table-wrap">
-          <table><thead><tr id="contract-head"><th>상품명</th><th>고객명</th><th>계약일</th><th>월 보험료</th><th>보험회사</th><th>계약 유형</th><th>상태</th><th>관리</th></tr></thead>
+          <table><thead><tr id="contract-head"><th>상품명</th><th>고객명</th><th>계약일</th><th>월 보험료</th><th>보험회사</th><th>계약 유형</th><th>상태</th><th></th></tr></thead>
           <tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table>
         </div>
         <div id="contract-mobile-rows" class="mobile-list"></div>
@@ -199,6 +199,7 @@
     <section class="tab-panel active" id="panel-profile">
       <form id="edit-customer-form" class="form-grid compact">
         <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
+        <label>전화번호<input name="phone" maxlength="40" inputmode="tel" placeholder="010-0000-0000"></label>
         <label>이메일<input name="email" type="email" maxlength="320"></label>
         <label>분류<input name="category" maxlength="100"></label>
         <label>유입 경로<input name="source" maxlength="100"></label>
