@@ -390,3 +390,65 @@ button.dashboard-kpi{text-align:left;width:100%;font:inherit}
  .contract-mobile-row{align-items:flex-start}
  .contract-premium{font-size:15px!important}
 }
+
+
+/* GFC2 interaction and compact-workspace correction */
+.detail-modal[open],.contract-edit-modal[open],.modal[open]{box-sizing:border-box;overscroll-behavior:contain}
+.detail-modal[open]{width:min(980px,calc(100vw - 28px));max-height:92dvh;overflow:auto;scrollbar-gutter:stable}
+.contract-edit-modal[open]{display:block;width:min(980px,calc(100vw - 28px));height:min(92dvh,920px);max-height:92dvh;padding:0;overflow:hidden}
+.contract-edit-modal>form{height:100%;max-height:100%;display:flex;flex-direction:column;min-height:0}
+.contract-edit-modal .modal-head{position:sticky;top:0;z-index:3;flex:0 0 auto;margin:0;padding:17px 22px;background:#f7f9fd;border-bottom:1px solid #e2e8f1}
+.contract-edit-modal .notice{flex:0 0 auto;margin:10px 20px 0}
+.contract-edit-modal .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:15px 22px 18px;margin:0;align-content:start}
+.contract-edit-modal .form-grid label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px;font-weight:700;color:#53627a}
+.contract-edit-modal .form-grid input,.contract-edit-modal .form-grid select,.contract-edit-modal .form-grid textarea{width:100%;min-width:0;min-height:38px;padding:8px 10px;font-size:14px;border:1px solid #d8e0eb;border-radius:8px;background:#fff;color:#26354b}
+.contract-edit-modal .form-grid .wide{grid-column:1/-1}
+.contract-edit-modal .promotion-editor{padding:12px 13px;border:1px solid #dce4f1;border-radius:11px;background:#f8faff;gap:9px}
+.contract-edit-modal .promotion-editor-head{align-items:center}
+.contract-edit-modal .promotion-editor-head small{font-size:12px;line-height:1.45}
+.contract-edit-modal .promotion-group{padding:10px 11px;gap:7px;background:#fff}
+.contract-edit-modal .promotion-group-head{grid-template-columns:minmax(170px,1fr) minmax(140px,1fr) auto;gap:8px}
+.contract-edit-modal .promo-payout-row,.contract-edit-modal .promotion-payout-head{grid-template-columns:minmax(120px,1fr) minmax(90px,.7fr) minmax(120px,1fr) 30px;gap:7px}
+.contract-edit-modal .modal-actions{position:sticky;bottom:0;z-index:3;flex:0 0 auto;display:flex;justify-content:flex-end;gap:8px;margin:0;padding:12px 22px;background:#fff;border-top:1px solid #e2e8f1}
+.detail-tabs{display:flex;gap:5px;position:sticky;top:0;z-index:4;padding:7px;background:#f1f4f9;border:1px solid #e2e8f1;border-radius:10px}
+.detail-tabs .tab{flex:0 0 auto;padding:9px 15px;border:0;border-radius:7px;background:transparent;color:#65738a;font-size:13px;font-weight:750}
+.detail-tabs .tab.active{background:#fff;color:#2854b5;box-shadow:0 1px 5px #263b6018}
+.customer-profile-summary{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin:4px 0 12px}
+.customer-profile-summary>div,.profile-consultation-link{min-width:0;min-height:70px;padding:9px 11px;border:1px solid #e1e7f0;border-radius:9px;background:#f8faff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left}
+.customer-profile-summary small,.profile-consultation-link small{font-size:11px;color:#728099;font-weight:750}
+.customer-profile-summary strong,.profile-consultation-link strong{font-size:13px;line-height:1.4;color:#293b59;overflow-wrap:anywhere}
+.profile-consultation-link{width:100%;cursor:pointer;background:#eef4ff;border-color:#cbd9f5}
+.profile-consultation-link strong{color:#2453b0}
+.profile-consultation-link span{font-size:10px;color:#5575b9;font-weight:700}
+.tab-panel{padding-top:10px}
+.consult-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:12px;margin:0 0 12px;border:1px solid #dce5f2;border-radius:10px;background:#f7f9fd}
+.consult-form>label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:750;color:#52627b}
+.consult-form textarea{width:100%;min-height:68px;resize:vertical;padding:9px 10px;border:1px solid #d7e0ec;border-radius:8px;background:#fff;font:14px/1.5 inherit}
+.consult-form-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.consult-form-actions small{font-size:10px;color:#8490a2;white-space:nowrap}
+.consultation{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;margin:0 0 7px;border:1px solid #e5eaf1;border-radius:9px;background:#fff}
+.consultation time{font-size:11px;color:#3159a8;font-weight:800;white-space:nowrap}
+.consultation p{font-size:13px;line-height:1.55;color:#34445e;margin:0;overflow-wrap:anywhere}
+.history-list{display:flex;flex-direction:column;gap:0}
+.content-card,.section-head,.form-grid,.history-row{min-width:0}
+.content-card{padding:16px 18px 10px}
+.section-head{margin-bottom:12px}
+.section-head h2{font-size:18px}
+.section-head p{font-size:12px;line-height:1.5}
+button,.button{font-size:13px}
+button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #88a5ed;outline-offset:2px}
+@media(max-width:640px){
+ .contract-edit-modal[open]{width:calc(100vw - 14px);height:94dvh;max-height:94dvh}
+ .contract-edit-modal .form-grid{grid-template-columns:minmax(0,1fr);padding:12px 14px}
+ .contract-edit-modal .form-grid .wide{grid-column:1}
+ .contract-edit-modal .promotion-group-head{grid-template-columns:minmax(0,1fr) auto}
+ .contract-edit-modal .promotion-group-head label{grid-column:1/-1}
+ .contract-edit-modal .promo-payout-row{grid-template-columns:1fr 1fr}
+ .contract-edit-modal .promo-payout-row button{justify-self:end}
+ .contract-edit-modal .modal-actions{padding:10px 14px}
+ .consult-form{grid-template-columns:minmax(0,1fr)}
+ .consult-form-actions{flex-direction:row;justify-content:space-between;align-items:center}
+ .consultation{grid-template-columns:1fr;gap:4px}
+ .detail-modal[open]{width:calc(100vw - 14px);max-height:94dvh}
+ .customer-profile-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
