@@ -63,6 +63,20 @@ class DashboardUiRegressionTests(unittest.TestCase):
             )
             self.assertIn(f'id="{title_id}"', HTML)
 
+    def test_customer_list_has_sort_visibility_order_and_resize_controls(self):
+        self.assertIn('id="customer-head"', HTML)
+        self.assertIn('id="customer-column-options"', HTML)
+        self.assertIn('data-column-move', APP)
+        self.assertIn('data-resize-column', APP)
+        self.assertIn('gfc2_customer_column_widths', APP)
+        self.assertIn('gfc2_customer_column_order', APP)
+
+    def test_customer_detail_summary_and_consultation_layout(self):
+        self.assertIn('id="customer-profile-summary"', HTML)
+        self.assertIn('id="panel-consultations"', HTML)
+        self.assertIn('.customer-profile-summary', CSS)
+        self.assertIn('.consultation p', CSS)
+
     def test_cashflow_buttons_have_explicit_initial_state(self):
         self.assertIn('data-flow="all" aria-pressed="true"', HTML)
         self.assertIn('data-flow="self" aria-pressed="false"', HTML)
