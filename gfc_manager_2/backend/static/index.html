@@ -170,7 +170,7 @@
         <label>환산성적 (TP) (원) <b>*</b><input name="tp" type="number" min="0" step="0.01" required></label>
         <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
         <label id="termination-month-field" hidden>해지 / 실효 발생 회차<input name="termination_month" type="number" min="1" max="600" step="1" value="6"><small class="form-hint">계약 후 몇 회차에 해지 또는 실효되었는지 입력합니다.</small></label>
-        <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>기존 프로모션 데이터는 자동으로 불러옵니다. 지급 회차와 비율·금액을 확인하거나 수정하세요. 원본 형식 데이터도 아래에서 확인할 수 있습니다.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
+        <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>지급 방식과 회차, 비율·금액을 확인하거나 수정하세요.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
         <label class="wide">메모<textarea name="memo" rows="3" maxlength="20000"></textarea></label>
       </div>
       <div class="modal-actions"><button type="button" class="button ghost" data-close="contract-edit-dialog">취소</button><button type="submit" class="button primary" id="save-contract">변경 저장</button></div>
@@ -197,7 +197,7 @@
   <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
-    <div id="customer-profile-summary" class="customer-profile-summary"></div><div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
+    <div id="customer-profile-summary" class="customer-profile-summary"></div><div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">상담 이력</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
     <section class="tab-panel active" id="panel-profile">
       <form id="edit-customer-form" class="form-grid compact">
         <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
@@ -215,7 +215,7 @@
       <p class="form-hint">번호 변경 시 기존 번호의 사용 종료를 기록하고 새 번호를 추가합니다. 과거 번호는 삭제하지 않습니다.</p>
     </section>
     <section class="tab-panel" id="panel-consultations">
-      <form id="consultation-form" class="consult-form"><label>새 상담 기록<textarea name="content" rows="4" maxlength="20000" required placeholder="상담 내용과 후속 조치를 기록하세요."></textarea></label><div class="actions-right"><button class="button primary">상담 기록 저장</button></div></form>
+      <form id="consultation-form" class="consult-form"><label>상담 내용 입력<textarea name="content" rows="2" maxlength="20000" required placeholder="여기를 눌러 상담 내용이나 후속 조치를 바로 입력하세요."></textarea></label><div class="consult-form-actions"><small>저장하면 상담 이력에 날짜순으로 추가됩니다.</small><button class="button primary small" type="submit">상담 기록 추가</button></div></form>
       <div id="consultation-list" class="history-list"></div>
     </section>
   </dialog>
