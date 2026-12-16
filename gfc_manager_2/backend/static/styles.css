@@ -329,3 +329,5 @@ input[type=checkbox]{min-height:0}
 #termination-month-field{padding:12px;border:1px solid #f0c7c7;border-radius:10px;background:#fff7f7}
 #termination-month-field[hidden]{display:none!important}
 #termination-month-field .form-hint{display:block;margin-top:5px}
+
+.contract-list-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,1fr) minmax(140px,1fr);gap:9px;align-items:center;margin:14px 0 16px}.contract-list-filters input,.contract-list-filters select{width:100%;min-width:0}.contract-workspace .contract-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.contract-view-tabs{display:flex;gap:6px}.contract-workspace tbody td{white-space:normal}@media(max-width:640px){.contract-list-filters{grid-template-columns:1fr 1fr}.contract-list-filters input{grid-column:1/-1}}
