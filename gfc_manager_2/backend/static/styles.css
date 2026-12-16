@@ -236,3 +236,32 @@ tbody td strong{font-size:13px;color:#263653}
 
 /* Keyboard navigation: keep the active view and focus target visually clear. */
 .top-tab:focus-visible,.settings-tab:focus-visible{outline:3px solid #8ea8f2;outline-offset:2px}
+
+
+/* GFC-inspired contract entry and promotion payout editor */
+.contract-head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.promotion-editor{display:flex;flex-direction:column;gap:12px}
+.promotion-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.promotion-editor-head>div{display:flex;flex-direction:column;gap:3px}
+.promotion-editor-head strong{font-size:15px;color:var(--ink)}
+.promotion-editor-head small{font-size:12px;color:var(--muted)}
+.promotion-groups{display:flex;flex-direction:column;gap:12px}
+.promotion-group{padding:14px;border:1px solid var(--line-strong);border-radius:12px;background:#f8faff;display:flex;flex-direction:column;gap:10px}
+.promotion-group-head{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,1fr) auto;gap:10px;align-items:end}
+.promotion-group-head label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.promo-custom-name{width:100%}
+.promotion-payout-head,.promo-payout-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,.8fr) minmax(130px,1fr) 34px;gap:8px;align-items:center}
+.promotion-payout-head{font-size:11px;font-weight:700;color:var(--muted);padding:0 4px}
+.promo-payouts{display:flex;flex-direction:column;gap:7px}
+.promo-payout-row input,.promo-payout-row select{width:100%;min-width:0}
+.promo-payout-row button{font-size:20px;line-height:1}
+.promotion-group .promo-add-payout{align-self:flex-start}
+@media(max-width:640px){
+ .promotion-group-head{grid-template-columns:1fr auto}
+ .promotion-group-head label{grid-column:1/-1}
+ .promotion-payout-head{display:none}
+ .promo-payout-row{grid-template-columns:1fr 1fr}
+ .promo-payout-row button{justify-self:end}
+ .contract-head-actions{width:100%}
+ .contract-head-actions #new-contract-button{flex:1}
+}
