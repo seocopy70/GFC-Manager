@@ -493,3 +493,52 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 .mobile-customer-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e7ebf2;padding:4px 0}
 .mobile-customer-row .mobile-customer{flex:1;min-width:0;border:0;border-radius:8px;background:transparent;text-align:left;padding:9px 8px}
 .mobile-customer-row .trash-button{flex:0 0 30px}
+
+
+/* Shared customer / contract workspace controls */
+.customer-workspace,.contract-workspace{margin-top:0!important}
+.workspace-toolbar{display:flex;align-items:center;gap:10px;min-width:0;margin:2px 0 15px;padding:10px 11px;border:1px solid #e5eaf2;border-radius:11px;background:#f8faff}
+.customer-toolbar .search-wrap{flex:1 1 360px;max-width:560px;min-width:180px}
+.customer-count{flex:0 0 auto;white-space:nowrap;font-size:12px;color:#748198}
+.customer-count strong{font-size:14px;color:#2e4777;font-weight:800}
+.contract-toolbar{justify-content:space-between;flex-wrap:wrap}
+.contract-filter-controls{display:flex;align-items:center;gap:8px;flex:1 1 600px;justify-content:flex-end;min-width:0}
+.contract-filter-controls .search-wrap{flex:1 1 240px;max-width:420px;min-width:170px}
+.filter-select{width:auto;min-width:132px;max-width:180px;min-height:40px;padding:8px 30px 8px 11px;border:1px solid #dce3ee;border-radius:9px;background:#fff;color:#4b5b73;font-size:12px;font-weight:650;box-shadow:0 2px 8px #253c6408}
+.filter-select:focus{border-color:#8ba4e8;box-shadow:0 0 0 3px #4169d814;outline:0}
+.contract-toolbar .contract-view-tabs{flex:0 0 auto}
+.contract-toolbar .column-settings{flex:0 0 auto}
+.customer-workspace .section-head,.contract-workspace .section-head{align-items:center}
+.customer-workspace .section-head p,.contract-workspace .section-head p{margin-top:3px}
+.customer-workspace .table-wrap,.contract-workspace .table-wrap{margin-top:0}
+.customer-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px;align-content:start}
+.customer-form-grid .wide{grid-column:1/-1}
+.customer-form-grid label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px;font-weight:700;color:#53627a}
+.customer-form-grid input,.customer-form-grid select,.customer-form-grid textarea{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #d8e0eb;border-radius:8px;background:#fff;color:#26354b;font-size:14px}
+.customer-form-grid .customer-custom-fields{padding-top:8px;border-top:1px solid #e8edf4}
+.customer-form-grid .custom-field-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}
+.customer-form-grid .custom-field-edit{display:flex;flex-direction:column;gap:5px;min-width:0}
+.customer-form-grid .custom-field-edit>span{font-size:12px;color:#53627a;font-weight:700}
+.customer-form-grid .custom-field-edit input,.customer-form-grid .custom-field-edit select,.customer-form-grid .custom-field-edit textarea{width:100%}
+.customer-form-grid .custom-field-edit input[type=checkbox]{width:17px;min-height:17px;align-self:flex-start}
+#detail-dialog .modal-head{margin-bottom:12px}
+#detail-dialog .detail-tabs{margin-bottom:13px}
+#detail-dialog .tab-panel{padding-top:4px}
+#customer-dialog .form-hint{margin:9px 0 0}
+#customer-dialog .modal-actions{margin-top:13px}
+@media(max-width:760px){
+ .workspace-toolbar{align-items:stretch;flex-wrap:wrap;padding:9px}
+ .customer-toolbar .search-wrap{flex:1 1 100%;max-width:none}
+ .customer-count{flex:1 1 auto;align-self:center}
+ .contract-toolbar{align-items:stretch}
+ .contract-toolbar .contract-view-tabs{width:100%}
+ .contract-filter-controls{display:grid;grid-template-columns:1fr 1fr;flex:1 1 100%}
+ .contract-filter-controls .search-wrap{grid-column:1/-1;max-width:none}
+ .contract-filter-controls .column-settings{justify-self:end}
+}
+@media(max-width:640px){
+ .customer-form-grid{grid-template-columns:minmax(0,1fr)}
+ .customer-form-grid .wide{grid-column:1}
+ .customer-form-grid .custom-field-list{grid-template-columns:minmax(0,1fr)}
+ .customer-toolbar #new-customer{flex:0 0 auto}
+}
