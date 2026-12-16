@@ -1,6 +1,6 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]"),
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerView:"active", customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]"),
   customerColumnOrder:JSON.parse(localStorage.getItem("gfc2_customer_column_order")||"[]"),
   customerColumnWidths:JSON.parse(localStorage.getItem("gfc2_customer_column_widths")||"{}"), contractSortKey:"start_date", contractSortOrder:"desc" };
 
@@ -183,8 +183,9 @@ async function restoreContract(id){
 async function loadCustomers(){
   clearNotice();
   const q=$("#search").value.trim();
+  const params=new URLSearchParams();if(q)params.set("q",q);if(state.customerView==="held")params.set("view","held");
   try {
-    const [result,custom]=await Promise.all([api("api/customers"+(q?"?q="+encodeURIComponent(q):"")),api("api/custom-field-list-values")]);
+    const [result,custom]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/custom-field-list-values")]);
     state.customers=result.customers||[];state.customFields=custom.fields||[];state.customFieldValues={};
     (custom.values||[]).forEach(v=>{state.customFieldValues[v.customer_id] ||= {};state.customFieldValues[v.customer_id][v.field_id]=v.field_value;});
     renderCustomers();
@@ -221,7 +222,11 @@ function renderCustomerColumnSettings(defs){
   }).join("")+'<small>이름과 관리 항목은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
-  $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR");
+  $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR")+"명";
+  $("#customers-title").textContent=state.customerView==="held"?"보류·거절 고객 보관함":"고객 목록";
+  $("#customers-description").textContent=state.customerView==="held"?"보류 또는 거절로 분류된 고객입니다. 일반 고객 목록과 분리해 보관합니다.":"열 제목을 누르면 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.";
+  $("#toggle-held-customers").textContent=state.customerView==="held"?"← 일반 고객 목록":"보류·거절 고객 보기";
+  $("#toggle-held-customers").setAttribute("aria-pressed",state.customerView==="held"?"true":"false");
   const defs=orderedCustomerColumns(customerColumnDefs()),visible=defs.filter(c=>!state.customerHiddenColumns.includes(c.key)||c.fixed);
   renderCustomerColumnSettings(defs);
   $("#customer-head").innerHTML=visible.map(c=>{
@@ -239,8 +244,9 @@ function renderCustomers(){
     return cmp*(state.customerSortOrder==="asc"?1:-1);
   });
   if(!sorted.length){
-    $("#customer-rows").innerHTML='<tr><td colspan="'+visible.length+'" class="empty">검색 결과가 없습니다. 새 고객을 등록해 보세요.</td></tr>';
-    $("#mobile-rows").innerHTML='<div class="empty">검색 결과가 없습니다.</div>';return;
+    const empty=state.customerView==="held"?"보류·거절 고객이 없습니다.":"검색 결과가 없습니다. 새 고객을 등록해 보세요.";
+    $("#customer-rows").innerHTML='<tr><td colspan="'+visible.length+'" class="empty">'+empty+'</td></tr>';
+    $("#mobile-rows").innerHTML='<div class="empty">'+empty+'</div>';return;
   }
   $("#customer-rows").innerHTML=sorted.map(c=>{
     const values=state.customFieldValues[c.id]||{};
@@ -248,7 +254,7 @@ function renderCustomers(){
       if(col.key==="name")return '<td><strong>'+esc(c.name)+'</strong><small class="subline">'+esc(c.email||"이메일 미등록")+'</small></td>';
       if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
       if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
-      if(col.key==="category")return '<td><span class="tag">'+esc(c.category||"미분류")+'</span></td>';
+      if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류";return '<td><span class="tag '+(["거절","보류"].includes(category)?"customer-held-tag":"")+'">'+esc(category)+'</span></td>';}
       if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
       if(col.key==="actions")return '<td><button class="text-button" data-open-customer="'+esc(c.id)+'">상세 보기 →</button></td>';
       return '<td>'+esc(values[col.fieldId]||"—")+'</td>';
@@ -376,6 +382,7 @@ async function addConsultation(event){
 
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
+$("#toggle-held-customers").addEventListener("click",()=>{state.customerView=state.customerView==="held"?"active":"held";loadCustomers();});
 $("#customer-head").addEventListener("click",e=>{
  if(e.target.closest("[data-resize-column]"))return;const th=e.target.closest("[data-customer-sort]");if(!th)return;
  const key=th.dataset.customerSort;
