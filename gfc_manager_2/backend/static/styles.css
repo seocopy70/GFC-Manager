@@ -265,3 +265,17 @@ tbody td strong{font-size:13px;color:#263653}
  .contract-head-actions{width:100%}
  .contract-head-actions #new-contract-button{flex:1}
 }
+
+
+/* Customer table controls: sortable headings and persistent column visibility */
+.customer-list-actions{display:flex;align-items:center;gap:8px}
+.column-settings{position:relative}
+.column-settings summary{list-style:none;cursor:pointer}
+.column-settings summary::-webkit-details-marker{display:none}
+.column-options{position:absolute;right:0;top:calc(100% + 8px);z-index:25;min-width:220px;max-height:60vh;overflow:auto;padding:12px;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 12px 30px rgba(20,32,70,.16);display:flex;flex-direction:column;gap:9px}
+.column-options strong{font-size:13px;margin-bottom:3px}
+.column-options label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.column-options input{width:16px;height:16px}
+.sortable-th{cursor:pointer;user-select:none}
+.sortable-th:hover{color:var(--brand);background:#edf2ff}
+@media(max-width:640px){.customer-list-actions{width:100%;justify-content:flex-end}}
