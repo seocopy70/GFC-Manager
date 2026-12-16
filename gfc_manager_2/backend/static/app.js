@@ -108,6 +108,7 @@ function renderContracts(){
   $("#contract-rows").innerHTML=rows.length?rows.map(c=>'<tr><td><strong>'+esc(c.client||"고객 미기재")+'</strong></td><td>'+esc(c.title||"상품명 미기재")+'</td><td>'+esc(c.contract_type||"—")+'</td><td>'+esc(c.company||"—")+'</td><td>'+Number(c.premium||0).toLocaleString("ko-KR")+'원</td><td>'+esc(c.status||"—")+'</td><td>'+date(c.start_date)+'</td><td class="contract-actions">'+action(c)+'</td></tr>').join(""):'<tr><td colspan="8" class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</td></tr>';
   $("#contract-mobile-rows").innerHTML=rows.length?rows.map(c=>'<article class="history-row contract-mobile-row"><div><strong>'+esc(c.client||"고객 미기재")+' · '+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.contract_type||"—")+' · '+Number(c.premium||0).toLocaleString("ko-KR")+'원 · '+esc(c.status||"—")+'</small><small>'+date(c.start_date)+'</small></div><div class="contract-actions">'+action(c)+'</div></article>').join(""):'<div class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</div>';
 }
+function updateTerminationField(){const field=$("#termination-month-field");const status=$("#contract-edit-form").elements.status.value;field.hidden=status!=="해지"&&status!=="실효";}
 function renderPromotionEditor(promotions=[]){
   const host=$("#promotion-groups");
   host.innerHTML="";
@@ -159,7 +160,7 @@ function openContractEdit(id){
   const c=state.contracts.find(x=>x.id===id);if(!c)return;
   state.editingContractId=id;state.creatingContract=false;
   const f=$("#contract-edit-form");
-  for(const key of ["client","title","contract_type","company","product_group","status","premium","payment_years","tp","surrender_value_16","termination_month","memo"])f.elements[key].value=c[key]??"";
+  for(const key of ["client","title","contract_type","company","product_group","status","premium","payment_years","tp","surrender_value_16","termination_month","memo"])f.elements[key].value=c[key]??"";updateTerminationField();
   f.elements.start_date.value=(c.start_date||"").slice(0,10);
   renderPromotionEditor(c.promotions||[]);
   $("#contract-edit-title").textContent="계약 정보 수정";
@@ -170,7 +171,7 @@ function openNewContract(){
   state.editingContractId=null;state.creatingContract=true;
   const f=$("#contract-edit-form");f.reset();
   f.elements.contract_type.value="진성계약";f.elements.status.value="정상";
-  f.elements.payment_years.value=20;
+  f.elements.payment_years.value=20;f.elements.company.value="삼성생명";f.elements.start_date.value=new Date().toISOString().slice(0,10);updateTerminationField();
   renderPromotionEditor([]);
   $("#contract-edit-title").textContent="새 계약 등록";
   $("#save-contract").textContent="계약 등록";
@@ -438,6 +439,7 @@ $("#customer-head").addEventListener("pointerdown",e=>{
 
 $("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
 $("#contract-edit-form").addEventListener("submit",submitContractEdit);
+$("#contract-edit-form").elements.status.addEventListener("change",updateTerminationField);
 $("#new-contract-button").addEventListener("click",openNewContract);
 $("#add-promotion").addEventListener("click",()=>addPromotionGroup());
 $("#search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(loadCustomers,250);});
