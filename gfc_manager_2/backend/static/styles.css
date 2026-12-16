@@ -325,3 +325,7 @@ input[type=checkbox]{min-height:0}
 .form-grid label{font-size:12px;line-height:1.5}
 .form-grid input,.form-grid select,.form-grid textarea{font-size:14px;padding:10px 11px}
 @media(max-width:640px){.content-card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.table-wrap{overflow-x:auto}}
+
+#termination-month-field{padding:12px;border:1px solid #f0c7c7;border-radius:10px;background:#fff7f7}
+#termination-month-field[hidden]{display:none!important}
+#termination-month-field .form-hint{display:block;margin-top:5px}
