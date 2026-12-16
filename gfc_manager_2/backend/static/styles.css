@@ -279,3 +279,15 @@ tbody td strong{font-size:13px;color:#263653}
 .sortable-th{cursor:pointer;user-select:none}
 .sortable-th:hover{color:var(--brand);background:#edf2ff}
 @media(max-width:640px){.customer-list-actions{width:100%;justify-content:flex-end}}
+
+/* Column order and width controls */
+.column-option-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.column-option-row>span{display:flex;gap:4px}
+.column-option-row button{width:27px;height:27px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.column-options>small{font-size:11px;color:var(--muted);line-height:1.5;padding-top:6px}
+.table-wrap th{position:relative}
+.column-resizer{position:absolute;right:0;top:0;width:7px;height:100%;cursor:col-resize;touch-action:none}
+.column-resizer:hover{background:#9db3ef}
+.customer-list-actions .column-settings[open] .column-options{display:flex}
+#customer-rows tr{cursor:pointer}
+#customer-rows td{vertical-align:middle}
