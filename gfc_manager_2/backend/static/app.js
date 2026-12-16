@@ -127,7 +127,7 @@ function addPromotionGroup(promo={},isNew=true){
  const existing=promotionPayouts(promo);existing.forEach(addPayout);if(isNew&&!existing.length)addPayout({type:"percent",value:300,afterPaymentMonth:1});
  group.querySelector(".promo-add-payout").addEventListener("click",()=>addPayout());host.appendChild(group);
 }
-function collectPromotions(){return $(".promotion-group").map(group=>{const select=group.querySelector(".promo-name"),name=select.value==="__custom__"?group.querySelector(".promo-custom-name").value.trim():select.value;if(!name)throw new Error("프로모션 이름을 입력해주세요.");const original=(()=>{try{return JSON.parse(group.dataset.originalPromo||"{}");}catch(_){return {};}})();const payouts=$(".promo-payout-row",group).map(row=>{const month=Number(row.querySelector(".promo-month").value),value=Number(row.querySelector(".promo-value").value);if(!Number.isInteger(month)||month<1||!Number.isFinite(value)||value<0)throw new Error("프로모션 지급 회차와 금액을 확인해주세요.");return {...(row._originalPayout||{}),type:row.querySelector(".promo-type").value,value,afterPaymentMonth:month};});if(!payouts.length)throw new Error("프로모션마다 지급 회차를 하나 이상 입력해주세요.");return {...original,name,payouts};});}
+function collectPromotions(){return $$(".promotion-group").map(group=>{const select=group.querySelector(".promo-name"),name=select.value==="__custom__"?group.querySelector(".promo-custom-name").value.trim():select.value;if(!name)throw new Error("프로모션 이름을 입력해주세요.");const original=(()=>{try{return JSON.parse(group.dataset.originalPromo||"{}");}catch(_){return {};}})();const payouts=$$(".promo-payout-row",group).map(row=>{const month=Number(row.querySelector(".promo-month").value),value=Number(row.querySelector(".promo-value").value);if(!Number.isInteger(month)||month<1||!Number.isFinite(value)||value<0)throw new Error("프로모션 지급 회차와 금액을 확인해주세요.");return {...(row._originalPayout||{}),type:row.querySelector(".promo-type").value,value,afterPaymentMonth:month};});if(!payouts.length)throw new Error("프로모션마다 지급 회차를 하나 이상 입력해주세요.");return {...original,name,payouts};});}
 function openContractEdit(id){
   const c=state.contracts.find(x=>x.id===id);if(!c)return;
   state.editingContractId=id;state.creatingContract=false;
@@ -314,8 +314,8 @@ async function openCustomer(id){
   } catch(e){ showError(e); }
 }
 function switchTab(name){
-  $$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
-  $(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
+  $$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  $$(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
   if(name==="consultations")requestAnimationFrame(()=>$("#consultation-form textarea")?.focus({preventScroll:true}));
 }
 async function loadPhones(){
@@ -625,7 +625,7 @@ async function changeCustomField(el){
 function switchView(view){
  const map={dashboard:["dashboard-view"],customers:["customers-toolbar","customers-stats","customers-card"],contracts:["contracts-view"],settings:["settings-view"]};
  for(const key of Object.keys(map))for(const id of map[key])$("#"+id).hidden=key!==view;
- $$(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+ $$$(".top-tab[data-view]").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
  $(".settings-tab").classList.toggle("active",view==="settings");
  if(view==="settings")$(".settings-tab").setAttribute("aria-current","page");else $(".settings-tab").removeAttribute("aria-current");
  $("#page-title").textContent=({dashboard:"수지관리 대시보드",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"GFC Manager 2.0";
@@ -643,7 +643,7 @@ document.addEventListener("click",e=>{
  const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
  const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
  const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
- const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
+ const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
 });
 $("#save-dashboard-settings").addEventListener("click",saveDashboardSettings);
 $("#login-form").addEventListener("submit",submitLogin);
