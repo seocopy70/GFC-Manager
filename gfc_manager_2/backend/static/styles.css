@@ -488,3 +488,8 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 #edit-customer-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}
 #edit-customer-form .wide{grid-column:1/-1}
 @media(max-width:640px){#edit-customer-form{grid-template-columns:minmax(0,1fr)}#edit-customer-form .wide{grid-column:1}}
+
+
+.mobile-customer-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e7ebf2;padding:4px 0}
+.mobile-customer-row .mobile-customer{flex:1;min-width:0;border:0;border-radius:8px;background:transparent;text-align:left;padding:9px 8px}
+.mobile-customer-row .trash-button{flex:0 0 30px}
