@@ -8,8 +8,8 @@ function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
 function notice(message, kind="error") { const el=$("#notice"); el.textContent=message; el.className="notice "+kind; el.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); }
 function clearNotice(){ $("#notice").classList.add("hidden"); document.querySelectorAll(".modal-error").forEach(x=>{x.classList.add("hidden");x.textContent="";}); }
-function open(id){ const d=$("#"+id); if(!d.open)d.showModal(); }
-function close(id){ const d=$("#"+id); if(d.open)d.close(); }
+function open(id){ const d=$("#"+id); if(!d||d.open)return; d.showModal(); }
+function close(id){ const d=$("#"+id); if(d?.open)d.close(); }
 function formObject(form){ return Object.fromEntries(new FormData(form).entries()); }
 function showError(err){
   const message=err.message || "요청을 처리하지 못했습니다.";
@@ -119,13 +119,13 @@ function renderPromotionEditor(promotions=[]){const host=$("#promotion-groups");
 function addPromotionGroup(promo={},isNew=true){
  const host=$("#promotion-groups"),group=document.createElement("section");group.className="promotion-group";
  const standard=["건강상해보너스","상품프로모션","지점지원금"],name=String(promo.name||promo.promotion_name||promo.title||"상품프로모션"),custom=!standard.includes(name),raw=JSON.stringify(promo,null,2);group.dataset.originalPromo=raw;
- group.innerHTML=`<div class="promotion-group-head"><label>프로모션 종류<select class="promo-name"><option>건강상해보너스</option><option>상품프로모션</option><option>지점지원금</option><option value="__custom__">기타 직접 입력</option></select></label><input class="promo-custom-name" placeholder="프로모션 이름 입력" maxlength="120"><button type="button" class="text-button danger-text promo-remove">삭제</button></div><div class="promotion-payout-head"><span>지급 방식</span><span>지급 회차</span><span>비율 / 금액</span><span></span></div><div class="promo-payouts"></div><button type="button" class="button ghost small promo-add-payout">＋ 지급 회차 추가</button><details class="promotion-source" ${isNew?"hidden":"open"}><summary>가져온 기존 프로모션 원본 정보 확인</summary><pre></pre></details>`;
+ group.innerHTML=`<div class="promotion-group-head"><label>프로모션 종류<select class="promo-name"><option>건강상해보너스</option><option>상품프로모션</option><option>지점지원금</option><option value="__custom__">기타 직접 입력</option></select></label><input class="promo-custom-name" placeholder="프로모션 이름 입력" maxlength="120"><button type="button" class="text-button danger-text promo-remove">삭제</button></div><div class="promotion-payout-head"><span>지급 방식</span><span>지급 회차</span><span>비율 / 금액</span><span></span></div><div class="promo-payouts"></div><button type="button" class="button ghost small promo-add-payout">＋ 지급 회차 추가</button>`;
  const select=group.querySelector(".promo-name"),customInput=group.querySelector(".promo-custom-name");select.value=custom?"__custom__":name;customInput.value=custom?name:"";customInput.hidden=!custom;select.addEventListener("change",()=>{customInput.hidden=select.value!=="__custom__";});
  group.querySelector(".promo-remove").addEventListener("click",()=>group.remove());const payouts=group.querySelector(".promo-payouts");
  const addPayout=(v={})=>{const row=document.createElement("div");row.className="promo-payout-row";row._originalPayout=v;row.innerHTML=`<select class="promo-type"><option value="percent">월초 대비 (%)</option><option value="amount">고정 금액 (원)</option></select><input class="promo-month" type="number" min="1" max="600" placeholder="지급 회차"><input class="promo-value" type="number" min="0" step="0.01" placeholder="비율 또는 금액"><button type="button" class="text-button danger-text" aria-label="지급 회차 삭제">×</button>`;
  const type=v.type??v.payment_type??v.paymentType??(v.amount!==undefined?"amount":"percent");row.querySelector(".promo-type").value=["amount","fixed","fixed_amount","원"].includes(String(type).toLowerCase())?"amount":"percent";row.querySelector(".promo-month").value=v.afterPaymentMonth??v.after_payment_month??v.payment_month??v.paymentMonth??v.month??v.round??1;row.querySelector(".promo-value").value=v.value??v.amount??v.rate??v.percent??v.percentage??"";row.querySelector("button").addEventListener("click",()=>row.remove());payouts.appendChild(row);};
  const existing=promotionPayouts(promo);existing.forEach(addPayout);if(isNew&&!existing.length)addPayout({type:"percent",value:300,afterPaymentMonth:1});
- const source=group.querySelector(".promotion-source");if(!isNew){source.hidden=false;source.querySelector("pre").textContent=raw;}group.querySelector(".promo-add-payout").addEventListener("click",()=>addPayout());host.appendChild(group);
+ group.querySelector(".promo-add-payout").addEventListener("click",()=>addPayout());host.appendChild(group);
 }
 function collectPromotions(){return $(".promotion-group").map(group=>{const select=group.querySelector(".promo-name"),name=select.value==="__custom__"?group.querySelector(".promo-custom-name").value.trim():select.value;if(!name)throw new Error("프로모션 이름을 입력해주세요.");const original=(()=>{try{return JSON.parse(group.dataset.originalPromo||"{}");}catch(_){return {};}})();const payouts=$(".promo-payout-row",group).map(row=>{const month=Number(row.querySelector(".promo-month").value),value=Number(row.querySelector(".promo-value").value);if(!Number.isInteger(month)||month<1||!Number.isFinite(value)||value<0)throw new Error("프로모션 지급 회차와 금액을 확인해주세요.");return {...(row._originalPayout||{}),type:row.querySelector(".promo-type").value,value,afterPaymentMonth:month};});if(!payouts.length)throw new Error("프로모션마다 지급 회차를 하나 이상 입력해주세요.");return {...original,name,payouts};});}
 function openContractEdit(id){
@@ -298,7 +298,7 @@ async function openCustomer(id){
     state.active=result.customer;
     $("#detail-name").textContent=state.active.name;
     $("#detail-subtitle").textContent="고객 ID · "+state.active.id;
-    $("#customer-profile-summary").innerHTML='<div><small>전화번호</small><strong>'+esc(state.active.primary_phone||"미등록")+'</strong></div><div><small>이메일</small><strong>'+esc(state.active.email||"미등록")+'</strong></div><div><small>분류</small><strong>'+esc(state.active.category||"미분류")+'</strong></div><div><small>최근 수정</small><strong>'+date(state.active.updated_at)+'</strong></div>';
+    $("#customer-profile-summary").innerHTML='<button type="button" class="profile-consultation-link" data-tab="consultations"><small>상담 이력</small><strong id="consultation-summary-value">불러오는 중…</strong><span>눌러서 바로 입력 ↗</span></button><div><small>전화번호</small><strong>'+esc(state.active.primary_phone||"미등록")+'</strong></div><div><small>이메일</small><strong>'+esc(state.active.email||"미등록")+'</strong></div><div><small>분류</small><strong>'+esc(state.active.category||"미분류")+'</strong></div><div><small>최근 수정</small><strong>'+date(state.active.updated_at)+'</strong></div>';
     const form=$("#edit-customer-form");
     for(const k of ["name","email","address","category","source"]) form.elements[k].value=state.active[k]||"";
     await Promise.all([loadPhones(),loadConsultations(),loadCustomFields()]);
@@ -307,7 +307,8 @@ async function openCustomer(id){
 }
 function switchTab(name){
   $$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
-  $$(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
+  $(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
+  if(name==="consultations")requestAnimationFrame(()=>$("#consultation-form textarea")?.focus({preventScroll:true}));
 }
 async function loadPhones(){
   const result=await api("api/customers/"+state.active.id);
@@ -335,7 +336,9 @@ async function saveCustomFieldValues(e){
 async function loadConsultations(){
   const result=await api("api/customers/"+state.active.id+"/consultations");
   const rows=result.consultations||[];
-  $("#consultation-list").innerHTML=rows.length?rows.map(c=>`<article class="consultation"><time>${date(c.consulted_at||c.created_at)}</time><p>${esc(c.content).replace(/\n/g,"<br>")}</p></article>`).join(""):'<div class="empty">아직 상담 기록이 없습니다.</div>';
+  const latest=rows[0];
+  const summary=$("#consultation-summary-value");if(summary)summary.textContent=latest?(String(latest.content||"").replace(/\s+/g," ").slice(0,42)||"상담 기록 있음"):"기록 없음 · 눌러서 입력";
+  $("#consultation-list").innerHTML=rows.length?rows.map(c=>`<article class="consultation"><time>${date(c.consulted_at||c.created_at)}</time><p>${esc(c.content).replace(/\n/g,"<br>")}</p></article>`).join(""):'<div class="empty">아직 상담 기록이 없습니다. 위 입력란을 눌러 첫 기록을 남기세요.</div>';
 }
 async function saveProfile(event){
   event.preventDefault();
@@ -370,16 +373,7 @@ async function addConsultation(event){
     event.currentTarget.reset(); await loadConsultations(); notice("상담 기록을 저장했습니다.","success");
   } catch(e){ showError(e); }
 }
-document.addEventListener("click",async e=>{
-  const openButton=e.target.closest("[data-open-customer]");
-  if(openButton){ openCustomer(openButton.dataset.openCustomer); return; }
-  const closeButton=e.target.closest("[data-close]");
-  if(closeButton){ close(closeButton.dataset.close); return; }
-  const tab=e.target.closest("[data-tab]");
-  if(tab){ switchTab(tab.dataset.tab); return; }
-  const end=e.target.closest("[data-end-phone]");
-  if(end){ endPhone(end.dataset.endPhone); }
-});
+
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
 $("#customer-head").addEventListener("click",e=>{
@@ -421,7 +415,7 @@ $("#add-promotion").addEventListener("click",()=>addPromotionGroup());
 $("#search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(loadCustomers,250);});
 $("#customer-form").addEventListener("submit",e=>{e.preventDefault();submitCustomer(false);});
 $("#force-create").addEventListener("click",()=>submitCustomer(true));
-$("#back-to-edit").addEventListener("click",()=>{close("confirm-dialog");open("customer-dialog");});
+$("#back-to-edit").addEventListener("click",()=>{close("confirm-dialog");requestAnimationFrame(()=>open("customer-dialog"));});
 $("#edit-customer-form").addEventListener("submit",saveProfile);
 $("#phone-form").addEventListener("submit",addPhone);
 $("#consultation-form").addEventListener("submit",addConsultation);
