@@ -158,18 +158,18 @@
       <div class="modal-head"><div><span class="eyebrow">CONTRACT MANAGEMENT</span><h2 id="contract-edit-title">계약 정보 수정</h2></div><button type="button" class="icon-button" data-close="contract-edit-dialog">×</button></div>
       <div class="notice modal-error hidden" role="alert"></div>
       <div class="form-grid">
-        <label>계약자<input name="client" maxlength="200"></label>
-        <label>상품명<input name="title" maxlength="300"></label>
+        <label>계약자명 / 피보험자 <b>*</b><input name="client" maxlength="200" required></label>
+        <label>상품명 / 계약명 <b>*</b><input name="title" maxlength="300" required></label>
         <label>계약 유형<select name="contract_type"><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select></label>
-        <label>보험회사<input name="company" maxlength="160"></label>
-        <label>상품군<input name="product_group" maxlength="160"></label>
-        <label>계약 상태<input name="status" maxlength="80"></label>
-        <label>계약일<input name="start_date" type="date"></label>
+        <label>보험회사 <b>*</b><input name="company" maxlength="160" value="삼성생명" required></label>
+        <label>보험상품 군 <b>*</b><select name="product_group" required><option value="종신/GI 보험">종신 / GI 보험</option><option value="건강/상해보험">건강 / 상해 보험</option><option value="연금/저축성보험">연금 / 저축성 보험</option></select></label>
+        <label>계약 상태 <b>*</b><select name="status" required><option value="정상">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select></label>
+        <label>계약일자 <b>*</b><input name="start_date" type="date" required></label>
         <label>월 보험료<input name="premium" type="number" min="0" step="1" required></label>
         <label>납입기간(년)<input name="payment_years" type="number" min="1" max="100" required></label>
-        <label>TP<input name="tp" type="number" min="0" step="0.01"></label>
+        <label>환산성적 (TP) (원) <b>*</b><input name="tp" type="number" min="0" step="0.01" required></label>
         <label>16회차 해지환급금<input name="surrender_value_16" type="number" min="0" step="1"></label>
-        <label>종료 회차<input name="termination_month" maxlength="40"></label>
+        <label id="termination-month-field" hidden>해지 / 실효 발생 회차<input name="termination_month" type="number" min="1" max="600" step="1" value="6"><small class="form-hint">계약 후 몇 회차에 해지 또는 실효되었는지 입력합니다.</small></label>
         <div class="wide promotion-editor"><div class="promotion-editor-head"><div><strong>프로모션 내역</strong><small>프로모션별 지급 방식과 지급 회차·금액을 입력합니다.</small></div><button type="button" class="button small" id="add-promotion">＋ 프로모션 추가</button></div><div id="promotion-groups" class="promotion-groups"></div><textarea name="promotions" class="hidden" aria-hidden="true" tabindex="-1"></textarea></div>
         <label class="wide">메모<textarea name="memo" rows="3" maxlength="20000"></textarea></label>
       </div>
