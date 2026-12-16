@@ -146,6 +146,18 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertEqual(1, APP.count('document.addEventListener("click"'))
         self.assertIn('function open(id){ const d=$("#"+id); if(!d||d.open)return; d.showModal(); }', APP)
 
+    def test_customer_list_has_compact_summary_and_separate_held_view(self):
+        self.assertIn('class="customer-meta"', HTML)
+        self.assertNotIn('class="stat-card"><span>검색 결과', HTML)
+        self.assertIn('id="toggle-held-customers"', HTML)
+        self.assertIn('id="customers-title"', HTML)
+        self.assertIn('params.set("view","held")', APP)
+        self.assertIn('state.customerView==="held"', APP)
+        backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("category_filter", backend)
+        self.assertIn("IN ('보류','거절')", backend)
+        self.assertIn("NOT IN ('보류','거절')", backend)
+
     def test_contract_promotion_editor_does_not_expose_raw_source_json(self):
         self.assertNotIn('원본 형식 데이터도', HTML)
         self.assertNotIn('promotion-source', APP)
