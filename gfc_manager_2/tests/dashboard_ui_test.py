@@ -88,7 +88,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertNotIn('class="custom-fields-card"', HTML)
         self.assertIn('id="panel-consultations"', HTML)
         self.assertIn('id="edit-customer-custom-fields"', HTML)
-        self.assertIn('type="submit">변경 저장</button>', HTML)
+        self.assertIn('type="submit" form="edit-customer-form" class="button primary" id="save-customer-profile">변경 저장</button>', HTML)
         self.assertNotIn('추가 정보 저장', HTML)
         self.assertIn('.consultation p', CSS)
 
@@ -143,7 +143,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_static_assets_referenced_by_html_exist(self):
         for attr in ("src", "href"):
             for value in re.findall(rf'{attr}="([^"]+)"', HTML):
-                if value.startswith(("https://", "http://", "#", "data:")):
+                if value.startswith(("https://", "http://", "#", "data:")) or (attr == "href" and value == "/gfc2/"):
                     continue
                 # Flask mounts STATIC at /assets; HTML paths are relative to the app root.
                 relative = value.removeprefix("assets/")
@@ -200,6 +200,24 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_contract_promotion_editor_does_not_expose_raw_source_json(self):
         self.assertNotIn('원본 형식 데이터도', HTML)
         self.assertNotIn('promotion-source', APP)
+
+    def test_browser_history_assets_and_customer_dialogs_are_resilient(self):
+        self.assertIn('<base href="/gfc2/">', HTML)
+        self.assertIn('window.addEventListener("popstate"', APP)
+        self.assertIn('history.pushState', APP)
+        self.assertNotIn('id="user-avatar"', HTML)
+        self.assertNotIn('#user-avatar', APP)
+        self.assertIn('class="modal customer-form-modal"', HTML)
+        self.assertIn('class="modal detail-modal customer-detail-modal"', HTML)
+        self.assertIn('form="edit-customer-form"', HTML)
+        self.assertIn('.customer-form-scroll', CSS)
+        self.assertIn('.customer-detail-scroll', CSS)
+        self.assertIn('grid-template-areas:"content delete" "date delete"', CSS)
+        self.assertIn('category-prospect', CSS)
+        self.assertIn('category-owned', CSS)
+        self.assertIn('category-held', CSS)
+        self.assertIn('category-rejected', CSS)
+        self.assertIn('writing-mode:horizontal-tb', CSS)
 
 
 if __name__ == "__main__":
