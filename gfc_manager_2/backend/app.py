@@ -401,6 +401,18 @@ def create_app():
                 rows=cur.fetchall()
         return jsonify(candidates=[out(x) for x in rows])
 
+    @app.delete("/api/customers/<customer_id>")
+    @login_required(True)
+    def delete_customer(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.customers SET deleted_at=now(),updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND deleted_at IS NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="삭제할 고객을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
     @app.get("/api/customers/<customer_id>")
     @login_required()
     def get_customer(customer_id):
