@@ -15,7 +15,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         for view in ("dashboard", "customers", "contracts", "settings"):
             self.assertRegex(HTML, rf'data-view="{view}"')
         for element_id in (
-            "dashboard-view", "customers-toolbar", "customers-stats",
+            "dashboard-view", "customers-toolbar",
             "customers-card", "contracts-view", "settings-view",
             "cashflowChart", "safetyRatioChart", "self-contract-analysis",
         ):
@@ -79,11 +79,22 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('afterPaymentMonth', APP)
         self.assertIn('function collectPromotions()', APP)
 
-    def test_customer_detail_summary_and_consultation_layout(self):
-        self.assertIn('id="customer-profile-summary"', HTML)
+    def test_customer_detail_uses_single_edit_form_without_summary_cards(self):
+        self.assertNotIn('id="customer-profile-summary"', HTML)
+        self.assertNotIn('class="custom-fields-card"', HTML)
         self.assertIn('id="panel-consultations"', HTML)
-        self.assertIn('.customer-profile-summary', CSS)
+        self.assertIn('id="edit-customer-custom-fields"', HTML)
+        self.assertIn('type="submit">변경 저장</button>', HTML)
+        self.assertNotIn('추가 정보 저장', HTML)
         self.assertIn('.consultation p', CSS)
+
+    def test_customer_create_and_edit_forms_share_one_layout(self):
+        self.assertIn('class="form-grid customer-form-grid"', HTML)
+        self.assertIn('id="new-customer-custom-fields"', HTML)
+        self.assertIn('id="edit-customer-custom-fields"', HTML)
+        self.assertIn('renderCustomerCustomFieldInputs', APP)
+        self.assertIn('collectCustomerCustomFieldValues', APP)
+        self.assertNotIn('<b>*</b>', HTML)
 
     def test_contract_list_search_and_filters_exist(self):
         for element_id in ("contract-list-search", "contract-type-filter", "contract-status-filter"):
@@ -137,8 +148,8 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_customer_detail_has_fixed_consultation_shortcut_and_inline_composer(self):
         self.assertLess(HTML.index('data-tab="profile"'), HTML.index('data-tab="consultations"'))
         self.assertLess(HTML.index('data-tab="consultations"'), HTML.index('data-tab="phones"'))
-        self.assertIn('id="consultation-summary-value"', APP)
-        self.assertIn('눌러서 바로 입력', APP)
+        self.assertNotIn('id="consultation-summary-value"', APP)
+        self.assertNotIn('눌러서 바로 입력', APP)
         self.assertIn('상담 기록 추가', HTML)
         self.assertIn('requestAnimationFrame(()=>$("#consultation-form textarea")', APP)
 
@@ -146,9 +157,11 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertEqual(1, APP.count('document.addEventListener("click"'))
         self.assertIn('function open(id){ const d=$("#"+id); if(!d||d.open)return; d.showModal(); }', APP)
 
-    def test_customer_list_has_compact_summary_and_separate_held_view(self):
-        self.assertIn('class="customer-meta"', HTML)
-        self.assertNotIn('class="stat-card"><span>검색 결과', HTML)
+    def test_customer_list_has_inline_count_and_separate_held_view(self):
+        self.assertIn('class="customer-toolbar"', HTML)
+        self.assertIn('id="customer-count"', HTML)
+        self.assertNotIn('class="customer-meta"', HTML)
+        self.assertNotIn('검색: 이름·전화번호·이메일', HTML)
         self.assertIn('id="toggle-held-customers"', HTML)
         self.assertIn('id="customers-title"', HTML)
         self.assertIn('params.set("view","held")', APP)
@@ -157,6 +170,21 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn("category_filter", backend)
         self.assertIn("IN ('보류','거절')", backend)
         self.assertIn("NOT IN ('보류','거절')", backend)
+
+    def test_customer_and_contract_workspaces_share_toolbar_and_card_layout(self):
+        self.assertIn('class="content-card customer-workspace"', HTML)
+        self.assertIn('class="content-card contract-workspace"', HTML)
+        self.assertIn('class="workspace-toolbar customer-toolbar"', HTML)
+        self.assertIn('class="workspace-toolbar contract-toolbar"', HTML)
+        self.assertIn('class="search-wrap"', HTML)
+        self.assertIn('class="filter-select"', HTML)
+
+    def test_contract_list_has_column_visibility_and_order_settings(self):
+        self.assertIn('id="contract-column-options"', HTML)
+        self.assertIn('data-contract-column', APP)
+        self.assertIn('data-contract-column-move', APP)
+        self.assertIn('gfc2_contract_hidden_columns', APP)
+        self.assertIn('gfc2_contract_column_order', APP)
 
     def test_contract_promotion_editor_does_not_expose_raw_source_json(self):
         self.assertNotIn('원본 형식 데이터도', HTML)
