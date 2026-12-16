@@ -71,6 +71,14 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('gfc2_customer_column_widths', APP)
         self.assertIn('gfc2_customer_column_order', APP)
 
+    def test_contract_form_restores_legacy_required_fields_and_status_behavior(self):
+        for field in ("client", "title", "company", "product_group", "start_date", "tp"):
+            self.assertRegex(HTML, rf'name="{field}"[^>]*required')
+        self.assertIn('id="termination-month-field"', HTML)
+        self.assertIn('function updateTerminationField()', APP)
+        self.assertIn('afterPaymentMonth', APP)
+        self.assertIn('function collectPromotions()', APP)
+
     def test_customer_detail_summary_and_consultation_layout(self):
         self.assertIn('id="customer-profile-summary"', HTML)
         self.assertIn('id="panel-consultations"', HTML)
