@@ -101,7 +101,10 @@ async function loadContracts(archived=state.contractArchived){
   }
 }
 function renderContracts(){
-  const rows=state.contractArchived?state.archivedContracts:state.contracts;
+  const allRows=state.contractArchived?state.archivedContracts:state.contracts;
+  const query=($("#contract-list-search")?.value||"").trim().toLocaleLowerCase("ko");
+  const type=$("#contract-type-filter")?.value||"",status=$("#contract-status-filter")?.value||"";
+  const rows=allRows.filter(c=>(!query||[c.client,c.title,c.company].some(v=>String(v||"").toLocaleLowerCase("ko").includes(query)))&&(!type||c.contract_type===type)&&(!status||(status==="정상유지"?(c.status==="정상유지"||c.status==="정상"):c.status===status)));
   const action=(c)=>state.contractArchived
     ?'<button class="button small restore-contract" type="button" data-restore-contract="'+esc(c.id)+'">되살리기</button>'
     :'<button class="text-button" type="button" data-edit-contract="'+esc(c.id)+'">수정</button> <button class="text-button danger-text" type="button" data-archive-contract="'+esc(c.id)+'">삭제</button>';
@@ -170,7 +173,7 @@ function openContractEdit(id){
 function openNewContract(){
   state.editingContractId=null;state.creatingContract=true;
   const f=$("#contract-edit-form");f.reset();
-  f.elements.contract_type.value="진성계약";f.elements.status.value="정상";
+  f.elements.contract_type.value="진성계약";f.elements.status.value="정상유지";
   f.elements.payment_years.value=20;f.elements.company.value="삼성생명";f.elements.start_date.value=new Date().toISOString().slice(0,10);updateTerminationField();
   renderPromotionEditor([]);
   $("#contract-edit-title").textContent="새 계약 등록";
@@ -438,6 +441,9 @@ $("#customer-head").addEventListener("pointerdown",e=>{
 });
 
 $("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
+$("#contract-list-search").addEventListener("input",renderContracts);
+$("#contract-type-filter").addEventListener("change",renderContracts);
+$("#contract-status-filter").addEventListener("change",renderContracts);
 $("#contract-edit-form").addEventListener("submit",submitContractEdit);
 $("#contract-edit-form").elements.status.addEventListener("change",updateTerminationField);
 $("#new-contract-button").addEventListener("click",openNewContract);
@@ -453,7 +459,7 @@ $("#customer-custom-fields-form").addEventListener("submit",saveCustomFieldValue
 init();
 
 function money(v){return Math.round(Number(v)||0).toLocaleString("ko-KR")+"원";}
-function mapContract(row){return {id:row.id,contractType:row.contract_type,status:row.status||"정상유지",terminationMonth:row.termination_month,productGroup:row.product_group,client:row.client,company:row.company,title:row.title,startDate:row.start_date,premium:Number(row.premium)||0,paymentYears:Number(row.payment_years)||20,tp:Number(row.tp)||0,surrenderValue16:Number(row.surrender_value_16)||0,promotions:row.promotions||[],memo:row.memo};}
+function mapContract(row){return {id:row.id,contractType:row.contract_type,status:row.status==="정상"?"정상유지":(row.status||"정상유지"),terminationMonth:row.termination_month,productGroup:row.product_group,client:row.client,company:row.company,title:row.title,startDate:row.start_date,premium:Number(row.premium)||0,paymentYears:Number(row.payment_years)||20,tp:Number(row.tp)||0,surrenderValue16:Number(row.surrender_value_16)||0,promotions:row.promotions||[],memo:row.memo};}
 async function loadDashboardSettings(){
  try{const r=await api("api/settings/financial-dashboard");state.joinDate=r.settings?.join_date||"2025-01";state.clubTier=r.settings?.club_tier||"club_350";$("#join-date").value=state.joinDate;$("#club-tier").value=state.clubTier;}catch(e){console.warn("dashboard settings",e);}
 }
