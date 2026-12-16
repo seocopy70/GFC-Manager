@@ -225,7 +225,7 @@ function renderCustomerColumnSettings(defs){
   host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{
     const visible=!state.customerHiddenColumns.includes(c.key)||c.fixed;
     return '<div class="column-option-row"><label><input type="checkbox" data-customer-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label)+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-column-move="-1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label)+' 위로">↑</button><button type="button" data-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label)+' 아래로">↓</button></span></div>';
-  }).join("")+'<small>이름과 관리 항목은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
+  }).join("")+'<small>고객 이름과 삭제 아이콘은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
   $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR")+"명";
@@ -268,7 +268,7 @@ function renderCustomers(){
     }).join("");
     return '<tr class="clickable-row" data-open-customer="'+esc(c.id)+'">'+cells+'</tr>';
   }).join("");
-  $("#mobile-rows").innerHTML=sorted.map(c=>'<button class="mobile-customer" data-open-customer="'+esc(c.id)+'"><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+'</small></span><span class="tag">'+esc(c.category||"미분류")+'</span></button>').join("");
+  $("#mobile-rows").innerHTML=sorted.map(c=>'<article class="mobile-customer-row"><button type="button" class="mobile-customer" data-open-customer="'+esc(c.id)+'"><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+'</small></span><span class="tag">'+esc(c.category||"미분류")+'</span></button><button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button></article>').join("");
 }
 function resetCustomerForm(){
   $("#customer-form").reset(); $("#duplicate-panel").classList.add("hidden");
