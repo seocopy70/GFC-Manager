@@ -197,6 +197,7 @@ function customerColumnDefs(){
     {key:"primary_phone",label:"전화번호",get:c=>c.primary_phone||""},
     {key:"email",label:"이메일",get:c=>c.email||""},
     {key:"category",label:"분류",get:c=>c.category||""},
+    {key:"consultation_summary",label:"최근 상담",get:c=>c.latest_consultation_content||""},
     {key:"updated_at",label:"최근 수정",get:c=>c.updated_at||""},
     ...(state.customFields||[]).filter(f=>f.is_visible&&f.show_in_list).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"",fieldId:f.id})),
     {key:"actions",label:"관리",fixed:true,sortable:false}
@@ -255,7 +256,8 @@ function renderCustomers(){
       if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
       if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
       if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류";return '<td><span class="tag '+(["거절","보류"].includes(category)?"customer-held-tag":"")+'">'+esc(category)+'</span></td>';}
-      if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
+      if(col.key==="consultation_summary")return '<td class="customer-consultation-cell">'+(c.latest_consultation_content?'<span title="'+esc(c.latest_consultation_content)+'">'+esc(String(c.latest_consultation_content).replace(/\\s+/g," ").slice(0,55))+(String(c.latest_consultation_content).length>55?"…":"")+'</span><small>'+date(c.latest_consulted_at)+'</small>':'<span class="muted">상담 이력 없음</span>')+'</td>';
+       if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
       if(col.key==="actions")return '<td><button class="text-button" data-open-customer="'+esc(c.id)+'">상세 보기 →</button></td>';
       return '<td>'+esc(values[col.fieldId]||"—")+'</td>';
     }).join("");
