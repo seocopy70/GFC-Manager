@@ -1,6 +1,8 @@
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]") };
+const state = { csrf:null, user:null, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]"),
+  customerColumnOrder:JSON.parse(localStorage.getItem("gfc2_customer_column_order")||"[]"),
+  customerColumnWidths:JSON.parse(localStorage.getItem("gfc2_customer_column_widths")||"{}") };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -226,19 +228,35 @@ function customerColumnDefs(){
     {key:"actions",label:"관리",fixed:true,sortable:false}
   ];
 }
+function orderedCustomerColumns(defs){
+  const order=state.customerColumnOrder||[];
+  return [...defs].sort((a,b)=>{
+    const ai=order.indexOf(a.key),bi=order.indexOf(b.key);
+    return (ai<0?999:ai)-(bi<0?999:bi);
+  });
+}
+function saveCustomerColumnLayout(){
+  localStorage.setItem("gfc2_customer_hidden_columns",JSON.stringify(state.customerHiddenColumns));
+  localStorage.setItem("gfc2_customer_column_order",JSON.stringify(state.customerColumnOrder));
+  localStorage.setItem("gfc2_customer_column_widths",JSON.stringify(state.customerColumnWidths));
+}
 function renderCustomerColumnSettings(defs){
   const host=$("#customer-column-options");if(!host)return;
-  host.innerHTML='<strong>목록에 표시할 항목</strong>'+defs.filter(c=>!c.fixed).map(c=>'<label><input type="checkbox" data-customer-column="'+esc(c.key)+'" '+(!state.customerHiddenColumns.includes(c.key)?'checked':'')+'> '+esc(c.label)+'</label>').join("");
+  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{
+    const visible=!state.customerHiddenColumns.includes(c.key)||c.fixed;
+    return '<div class="column-option-row"><label><input type="checkbox" data-customer-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label)+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-column-move="-1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label)+' 위로">↑</button><button type="button" data-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label)+' 아래로">↓</button></span></div>';
+  }).join("")+'<small>이름과 관리 항목은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
   $("#customer-count").textContent=state.customers.length.toLocaleString("ko-KR");
-  const defs=customerColumnDefs(),visible=defs.filter(c=>!state.customerHiddenColumns.includes(c.key)||c.fixed);
+  const defs=orderedCustomerColumns(customerColumnDefs()),visible=defs.filter(c=>!state.customerHiddenColumns.includes(c.key)||c.fixed);
   renderCustomerColumnSettings(defs);
   $("#customer-head").innerHTML=visible.map(c=>{
     const sortable=c.sortable!==false&&c.key!=="actions";
     const active=state.customerSortKey===c.key;
     const arrow=active?(state.customerSortOrder==="asc"?" ▲":" ▼"):"";
-    return '<th '+(sortable?'class="sortable-th" data-customer-sort="'+esc(c.key)+'" aria-sort="'+(active?(state.customerSortOrder==="asc"?"ascending":"descending"):"none")+'"':'')+'>'+esc(c.label)+arrow+'</th>';
+    const width=state.customerColumnWidths[c.key];
+    return '<th '+(sortable?'class="sortable-th" data-customer-sort="'+esc(c.key)+'" aria-sort="'+(active?(state.customerSortOrder==="asc"?"ascending":"descending"):"none")+'"':'')+' style="'+(width?'width:'+Number(width)+'px;min-width:'+Number(width)+'px':'')+'">'+esc(c.label)+arrow+(c.fixed?'':'<span class="column-resizer" data-resize-column="'+esc(c.key)+'" title="끌어서 열 너비 조정"></span>')+'</th>';
   }).join("");
   const sorted=[...state.customers].sort((a,b)=>{
     const col=defs.find(x=>x.key===state.customerSortKey);
@@ -400,8 +418,21 @@ $("#customer-head").addEventListener("click",e=>{
 $("#customer-column-options").addEventListener("change",e=>{
  const key=e.target.dataset.customerColumn;if(!key)return;
  state.customerHiddenColumns=e.target.checked?state.customerHiddenColumns.filter(x=>x!==key):[...state.customerHiddenColumns,key];
- localStorage.setItem("gfc2_customer_hidden_columns",JSON.stringify(state.customerHiddenColumns));
- renderCustomers();
+ saveCustomerColumnLayout();renderCustomers();
+});
+$("#customer-column-options").addEventListener("click",e=>{
+ const button=e.target.closest("[data-column-move]");if(!button)return;
+ const defs=orderedCustomerColumns(customerColumnDefs()),i=defs.findIndex(c=>c.key===button.dataset.columnKey),j=i+Number(button.dataset.columnMove);
+ if(i<0||j<0||j>=defs.length)return;
+ [defs[i],defs[j]]=[defs[j],defs[i]];
+ state.customerColumnOrder=defs.map(c=>c.key);saveCustomerColumnLayout();renderCustomers();
+});
+$("#customer-head").addEventListener("pointerdown",e=>{
+ const handle=e.target.closest("[data-resize-column]");if(!handle)return;
+ e.preventDefault();const key=handle.dataset.resizeColumn,th=handle.closest("th"),startX=e.clientX,startW=th.getBoundingClientRect().width;
+ const move=ev=>{const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));th.style.width=w+"px";th.style.minWidth=w+"px";};
+ const up=ev=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));state.customerColumnWidths[key]=w;saveCustomerColumnLayout();};
+ document.addEventListener("pointermove",move);document.addEventListener("pointerup",up,{once:true});
 });
 
 $("#contract-refresh").addEventListener("click",()=>loadContracts(state.contractArchived));
