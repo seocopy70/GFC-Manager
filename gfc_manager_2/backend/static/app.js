@@ -337,7 +337,7 @@ async function loadConsultations(){
   const result=await api("api/customers/"+state.active.id+"/consultations");
   const rows=result.consultations||[];
   const latest=rows[0];
-  const summary=$("#consultation-summary-value");if(summary)summary.textContent=latest?(String(latest.content||"").replace(/\s+/g," ").slice(0,42)||"상담 기록 있음"):"기록 없음 · 눌러서 입력";
+  const summary=document.getElementById("consultation-summary-value");if(summary)summary.textContent=latest?(String(latest.content||"").replace(/\s+/g," ").slice(0,42)||"상담 기록 있음"):"기록 없음 · 눌러서 입력";
   $("#consultation-list").innerHTML=rows.length?rows.map(c=>`<article class="consultation"><time>${date(c.consulted_at||c.created_at)}</time><p>${esc(c.content).replace(/\n/g,"<br>")}</p></article>`).join(""):'<div class="empty">아직 상담 기록이 없습니다. 위 입력란을 눌러 첫 기록을 남기세요.</div>';
 }
 async function saveProfile(event){
