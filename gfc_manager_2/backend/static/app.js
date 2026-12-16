@@ -224,7 +224,7 @@ function customerColumnDefs(){
     {key:"email",label:"이메일",get:c=>c.email||""},
     {key:"category",label:"분류",get:c=>c.category||""},
     {key:"updated_at",label:"최근 수정",get:c=>c.updated_at||""},
-    ...(state.customFields||[]).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"" ,fieldId:f.id})),
+    ...(state.customFields||[]).filter(f=>f.is_visible&&f.show_in_list).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"",fieldId:f.id})),
     {key:"actions",label:"관리",fixed:true,sortable:false}
   ];
 }
@@ -325,6 +325,7 @@ async function openCustomer(id){
     state.active=result.customer;
     $("#detail-name").textContent=state.active.name;
     $("#detail-subtitle").textContent="고객 ID · "+state.active.id;
+    $("#customer-profile-summary").innerHTML='<div><small>전화번호</small><strong>'+esc(state.active.primary_phone||"미등록")+'</strong></div><div><small>이메일</small><strong>'+esc(state.active.email||"미등록")+'</strong></div><div><small>분류</small><strong>'+esc(state.active.category||"미분류")+'</strong></div><div><small>최근 수정</small><strong>'+date(state.active.updated_at)+'</strong></div>';
     const form=$("#edit-customer-form");
     for(const k of ["name","email","address","category","source"]) form.elements[k].value=state.active[k]||"";
     await Promise.all([loadPhones(),loadConsultations(),loadCustomFields()]);
@@ -342,7 +343,7 @@ async function loadPhones(){
 }
 async function loadCustomFields(){
   const result=await api("api/customers/"+state.active.id+"/custom-field-values");
-  const fields=(result.fields||[]).filter(f=>f.is_visible&&f.show_in_form);
+  const fields=(result.fields||[]).filter(f=>f.is_visible&&f.show_in_form).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
   $("#custom-field-list").innerHTML=fields.length?fields.map(f=>{
     const options=String(f.options||"").split("\n").filter(Boolean);
     let control="";
@@ -409,7 +410,7 @@ document.addEventListener("click",async e=>{
 $("#new-customer").addEventListener("click",()=>{resetCustomerForm();open("customer-dialog");});
 $("#refresh").addEventListener("click",loadCustomers);
 $("#customer-head").addEventListener("click",e=>{
- const th=e.target.closest("[data-customer-sort]");if(!th)return;
+ if(e.target.closest("[data-resize-column]"))return;const th=e.target.closest("[data-customer-sort]");if(!th)return;
  const key=th.dataset.customerSort;
  if(state.customerSortKey===key)state.customerSortOrder=state.customerSortOrder==="asc"?"desc":"asc";
  else{state.customerSortKey=key;state.customerSortOrder=key==="updated_at"?"desc":"asc";}
