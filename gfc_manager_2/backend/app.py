@@ -221,6 +221,39 @@ def create_app():
         return jsonify(contracts=rows,source="gfc2_contract_workspace",legacy_source=None,
                        legacy_access="none",archived=archived)
 
+    @app.post("/api/contracts")
+    @login_required(True)
+    def create_contract():
+        d=data()
+        allowed={"contract_type","status","termination_month","product_group","client","company","title","start_date","premium","payment_years","tp","surrender_value_16","promotions","memo"}
+        values={k:d.get(k) for k in allowed}
+        for key in ("contract_type","status","termination_month","product_group","client","company","title"):
+            if values[key] is not None:
+                values[key]=str(values[key]).strip()
+                if len(values[key])>300: return jsonify(error="입력값이 너무 깁니다."),400
+        if values["start_date"] in ("",None): values["start_date"]=None
+        else:
+            try: values["start_date"]=date_type.fromisoformat(str(values["start_date"]))
+            except (ValueError,TypeError): return jsonify(error="계약일을 확인해주세요."),400
+        for key in ("premium","tp","surrender_value_16"):
+            try: values[key]=float(values[key] or 0)
+            except (TypeError,ValueError): return jsonify(error="금액은 숫자로 입력해주세요."),400
+            if values[key]<0 or values[key]>999999999999: return jsonify(error="금액 범위를 확인해주세요."),400
+        try: values["payment_years"]=int(values["payment_years"] or 20)
+        except (TypeError,ValueError): return jsonify(error="납입기간을 확인해주세요."),400
+        if not 1<=values["payment_years"]<=100: return jsonify(error="납입기간은 1~100년입니다."),400
+        if not isinstance(values["promotions"],list) or len(values["promotions"])>100:
+            return jsonify(error="프로모션 입력 형식이 올바르지 않습니다."),400
+        values["promotions"]=Json(values["promotions"])
+        if values["memo"] is not None and len(str(values["memo"]))>20000: return jsonify(error="메모는 20,000자 이내로 입력해주세요."),400
+        cols=sorted(values)
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("INSERT INTO crm.contracts(owner_id,"+",".join(cols)+") VALUES(%s,"+",".join(["%s"]*len(cols))+") RETURNING id,source_contract_id,contract_type,status,termination_month,product_group,client,company,title,start_date,premium,payment_years,tp,surrender_value_16,promotions,memo,created_at,updated_at,archived_at",
+                    (g.user["id"],*[values[k] for k in cols]))
+                row=cur.fetchone()
+        return jsonify(contract=contract_out(row)),201
+
     @app.patch("/api/contracts/<contract_id>")
     @login_required(True)
     def update_contract(contract_id):
