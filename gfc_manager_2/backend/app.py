@@ -505,7 +505,7 @@ def create_app():
     def add_consultation(customer_id):
         cid=as_uuid(customer_id); content=str(data().get("content") or "").strip()
         if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
-        if not content or len(content)>20000: return jsonify(error="상담 내용을 입력해주세요. (최대 20,000자)"),400
+        if not content or len(content)>20000: return jsonify(error="메모를 입력해주세요. (최대 20,000자)"),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
@@ -514,6 +514,19 @@ def create_app():
                 row=out(cur.fetchone())
                 cur.execute("UPDATE crm.customers SET updated_at=now() WHERE id=%s AND owner_id=%s",(cid,g.user["id"]))
         return jsonify(consultation=row),201
+
+    @app.delete("/api/customers/<customer_id>/consultations/<consultation_id>")
+    @login_required(True)
+    def delete_consultation(customer_id, consultation_id):
+        cid=as_uuid(customer_id); mid=as_uuid(consultation_id)
+        if not cid or not mid: return jsonify(error="메모 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
+                cur.execute("DELETE FROM crm.consultations WHERE id=%s AND customer_id=%s AND owner_id=%s RETURNING id",(mid,cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="메모를 찾을 수 없습니다."),404
+                cur.execute("UPDATE crm.customers SET updated_at=now() WHERE id=%s AND owner_id=%s",(cid,g.user["id"]))
+        return jsonify(ok=True)
 
     @app.get("/api/customers/<customer_id>/custom-fields")
     @login_required()

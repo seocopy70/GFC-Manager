@@ -154,7 +154,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertLess(HTML.index('data-tab="consultations"'), HTML.index('data-tab="phones"'))
         self.assertNotIn('id="consultation-summary-value"', APP)
         self.assertNotIn('눌러서 바로 입력', APP)
-        self.assertIn('상담 기록 추가', HTML)
+        self.assertIn('메모 추가', HTML)
         self.assertIn('requestAnimationFrame(()=>$("#consultation-form textarea")', APP)
 
     def test_only_one_delegated_document_click_handler_exists(self):

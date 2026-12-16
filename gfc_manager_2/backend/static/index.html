@@ -26,7 +26,7 @@
       <section id="dashboard-view" class="dashboard-view">
         <section class="dashboard-primary-grid">
           <div class="dashboard-kpis">
-            <button type="button" class="dashboard-kpi clickable-kpi contract-count-kpi" data-view="contracts"><span>전체 보유 계약</span><strong id="dash-contract-count">—</strong><small id="dash-contract-split">진성 — · 자기 —</small></button>
+            <div class="dashboard-kpi-pair"><button type="button" class="dashboard-kpi clickable-kpi" data-view="contracts"><span>보유 계약</span><strong id="dash-contract-count">—</strong></button><button type="button" class="dashboard-kpi clickable-kpi" data-view="customers"><span>전체 고객</span><strong id="dash-customer-count">—</strong></button></div>
             <button type="button" class="dashboard-kpi clickable-kpi" data-detail="income" aria-haspopup="dialog"><span>당월 총 수수료·프로모션·보너스</span><strong id="dash-income">—</strong></button>
             <button type="button" class="dashboard-kpi clickable-kpi" data-detail="expense" aria-haspopup="dialog"><span>당월 자기계약 보험료 지출</span><strong id="dash-expense">—</strong></button>
             <button type="button" class="dashboard-kpi clickable-kpi" data-detail="net" aria-haspopup="dialog"><span>당월 예상 실수령 순손익</span><strong id="dash-net">—</strong></button>
@@ -63,27 +63,28 @@
       </section>
       <div id="notice" class="notice hidden" role="status"></div>
       <section class="content-card customer-workspace" id="customers-card" hidden>
-        <div class="section-head"><div><h2 id="customers-title">고객 목록</h2><p id="customers-description">열 제목을 눌러 정렬하고, 열 설정에서 표시 항목과 순서를 관리할 수 있습니다.</p></div><div class="customer-list-actions"><button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button><details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details><button class="button ghost small" id="refresh">새로고침 ↻</button></div></div>
         <div class="workspace-toolbar customer-toolbar" id="customers-toolbar">
           <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
           <span class="customer-count"><strong id="customer-count">—</strong> 표시 중</span>
-          <button class="button primary" id="new-customer">＋ 고객 등록</button>
+          <select id="customer-category-filter" class="filter-select" aria-label="고객 분류"><option value="">전체 분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
+          <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">전체 유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
+          <button class="button primary icon-add-button" id="new-customer" type="button" aria-label="고객 등록" title="고객 등록">＋</button>
+          <button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button>
+          <details id="customer-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="customer-column-options" class="column-options"></div></details>
         </div>
         <div class="table-wrap"><table><thead><tr id="customer-head"></tr></thead><tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table></div>
         <div class="mobile-list" id="mobile-rows"></div>
       </section>
       <section class="content-card contract-workspace" id="contracts-view" hidden>
-        <div class="section-head">
-          <div><h2>보험계약</h2><p>계약 정보를 수정하고, 삭제 대신 보관함으로 이동하거나 다시 복원할 수 있습니다.</p></div>
-          <div class="contract-head-actions"><span id="contract-connection-status" class="tag">연결 확인 중</span><button class="button ghost small" id="contract-refresh">새로고침 ↻</button><button class="button primary" id="new-contract-button" type="button">＋ 새 계약 등록</button></div>
-        </div>
         <div class="workspace-toolbar contract-toolbar">
-          <div class="contract-view-tabs"><button type="button" class="contract-view-tab active" id="show-active-contracts" data-contract-view="active">현재 계약</button><button type="button" class="contract-view-tab" id="show-archived-contracts" data-contract-view="archived">보관함 <span id="archived-contract-count"></span></button></div>
           <div class="contract-filter-controls">
             <div class="search-wrap"><span>⌕</span><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색" autocomplete="off"><kbd>검색</kbd></div>
+            <span class="customer-count"><strong id="contract-count">—</strong> 표시 중</span>
             <select id="contract-type-filter" class="filter-select"><option value="">전체 계약 유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
-            <select id="contract-status-filter" class="filter-select"><option value="">전체 상태</option><option value="정상유지">정상 유지</option><option value="해지">해지</option><option value="실효">실효</option></select>
+            <select id="contract-status-filter" class="filter-select"><option value="">계약유형/유지</option><option value="정상유지">정상</option><option value="해지">해지</option><option value="실효">실효</option></select>
+            <button type="button" class="contract-view-tab" id="toggle-contract-archive" aria-pressed="false">보관함 보기</button>
             <details id="contract-column-settings" class="column-settings"><summary class="button ghost small">☷ 열 설정</summary><div id="contract-column-options" class="column-options"></div></details>
+            <button class="button primary icon-add-button" id="new-contract-button" type="button" aria-label="계약 등록" title="계약 등록">＋</button>
           </div>
         </div>
         <div class="table-wrap"><table><thead><tr id="contract-head"></tr></thead><tbody id="contract-rows"><tr><td colspan="8" class="empty">계약을 불러오는 중입니다.</td></tr></tbody></table></div>
@@ -118,7 +119,7 @@
         <div id="field-settings-list" class="field-settings-list"><div class="empty">항목 설정을 불러오는 중입니다.</div></div>
         </div>
       </section>
-      <footer>GFC Manager 2.0 <span>· 고객 및 상담 관리 모듈</span></footer>
+      <footer>GFC Manager 2.0 <span>· 고객 및 메모 관리 모듈</span></footer>
     </main>
   </div>
 
@@ -193,7 +194,7 @@
   <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
-    <div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">상담 이력</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
+    <div class="detail-tabs"><button class="tab active" data-tab="profile">고객 정보</button><button class="tab" data-tab="consultations">메모</button><button class="tab" data-tab="phones">전화번호 이력</button></div>
     <section class="tab-panel active" id="panel-profile">
       <form id="edit-customer-form" class="form-grid customer-form-grid">
         <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
@@ -212,7 +213,7 @@
       <p class="form-hint">번호 변경 시 기존 번호의 사용 종료를 기록하고 새 번호를 추가합니다. 과거 번호는 삭제하지 않습니다.</p>
     </section>
     <section class="tab-panel" id="panel-consultations">
-      <form id="consultation-form" class="consult-form"><label>상담 내용 입력<textarea name="content" rows="2" maxlength="20000" required placeholder="여기를 눌러 상담 내용이나 후속 조치를 바로 입력하세요."></textarea></label><div class="consult-form-actions"><small>저장하면 상담 이력에 날짜순으로 추가됩니다.</small><button class="button primary small" type="submit">상담 기록 추가</button></div></form>
+      <form id="consultation-form" class="consult-form"><label>메모 입력<textarea name="content" rows="2" maxlength="20000" required placeholder="여기를 눌러 메모를 바로 입력하세요."></textarea></label><div class="consult-form-actions"><small>저장하면 메모에 날짜순으로 추가됩니다.</small><button class="button primary small" type="submit">메모 추가</button></div></form>
       <div id="consultation-list" class="history-list"></div>
     </section>
   </dialog>
