@@ -604,7 +604,7 @@ def create_app():
     def list_custom_field_values():
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,field_name,sort_order FROM crm.custom_fields
+                cur.execute("""SELECT id,field_name,sort_order,is_visible,show_in_list FROM crm.custom_fields
                     WHERE owner_id=%s AND is_visible=TRUE AND show_in_list=TRUE
                     ORDER BY sort_order,created_at,field_name""",(g.user["id"],))
                 fields=[out(x) for x in cur.fetchall()]
