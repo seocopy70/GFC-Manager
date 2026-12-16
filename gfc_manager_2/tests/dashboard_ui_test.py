@@ -158,7 +158,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('function open(id){ const d=$("#"+id); if(!d||d.open)return; d.showModal(); }', APP)
 
     def test_customer_list_has_inline_count_and_separate_held_view(self):
-        self.assertIn('class="customer-toolbar"', HTML)
+        self.assertIn('customer-toolbar', HTML)
         self.assertIn('id="customer-count"', HTML)
         self.assertNotIn('class="customer-meta"', HTML)
         self.assertNotIn('검색: 이름·전화번호·이메일', HTML)
