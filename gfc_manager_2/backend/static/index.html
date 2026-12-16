@@ -197,7 +197,7 @@
   <dialog id="detail-dialog" class="modal detail-modal" aria-labelledby="detail-name">
     <div class="modal-head"><div><span class="eyebrow">CUSTOMER PROFILE</span><h2 id="detail-name">고객 상세</h2><p id="detail-subtitle"></p></div><button type="button" class="icon-button" data-close="detail-dialog">×</button></div>
     <div class="notice modal-error hidden" role="alert"></div>
-    <div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
+    <div id="customer-profile-summary" class="customer-profile-summary"></div><div class="detail-tabs"><button class="tab active" data-tab="profile">기본 정보</button><button class="tab" data-tab="phones">전화번호 이력</button><button class="tab" data-tab="consultations">상담 기록</button></div>
     <section class="tab-panel active" id="panel-profile">
       <form id="edit-customer-form" class="form-grid compact">
         <label class="wide">고객 이름<input name="name" maxlength="200" required></label>
