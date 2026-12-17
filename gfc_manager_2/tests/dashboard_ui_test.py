@@ -296,6 +296,12 @@ class DashboardUiRegressionTests(unittest.TestCase):
 
 
 
+    def test_row_limit_does_not_collapse_lists_rendered_inside_hidden_views(self):
+        self.assertIn('if(!container.getClientRects().length)return;', APP)
+        self.assertIn('requestAnimationFrame(()=>{', APP)
+        self.assertIn('applyRowLimit($("#customer-list-wrap")', APP)
+        self.assertIn('applyRowLimit($("#mobile-rows")', APP)
+
     def test_initial_customer_view_clears_restored_search_and_filters(self):
         self.assertIn('$("#search").value="";', APP)
         self.assertIn('$("#customer-category-filter").selectedIndex=0;', APP)
