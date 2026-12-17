@@ -136,26 +136,29 @@ function renderContractColumnSettings(defs){
  const host=$("#contract-column-options");if(!host)return;
  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{const visible=!state.contractHiddenColumns.includes(c.key)||c.fixed;return '<div class="column-option-row" draggable="'+(i===0?'false':'true')+'" data-drag-column="'+esc(c.key)+'" data-order-index="'+i+'"><label><input type="checkbox" data-contract-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label||"삭제")+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-contract-column-move="-1" data-column-key="'+esc(c.key)+'" '+(i===0?'disabled':'')+' aria-label="'+esc(c.label||"삭제")+' 위로">↑</button><button type="button" data-contract-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label||"삭제")+' 아래로">↓</button></span></div>';}).join("")+'<small>삭제 아이콘은 항상 표시됩니다. 표시 항목과 순서는 이 브라우저에 저장됩니다.</small>';
 }
-// JavaScript owns only the data-dependent height; CSS owns overflow and layout policy.
-function resetRowLimit(container){if(container)container.style.removeProperty("max-height");}
+// JavaScript sets the viewport to the selected number of rows; CSS owns scrolling.
+function resetRowLimit(container){
+ if(!container)return;
+ container.style.removeProperty("height");
+ container.style.removeProperty("max-height");
+}
 function applyRowLimit(container,selector,limit){
  if(!container)return;
  resetRowLimit(container);
- // A view may be rendered while its parent section still has [hidden].
- // Measuring in that state returns zero-height rows and used to set max-height:1px,
- // permanently collapsing the list after the view became visible.
+ // Do not measure a list while its parent view is hidden.
  if(!container.getClientRects().length)return;
  const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
  const rowLimit=Math.max(1,Number(limit)||1);
+ // Short lists keep their natural height and never show an unnecessary scrollbar.
  if(items.length<=rowLimit)return;
- const target=items[rowLimit-1];
+ // The measured bottom of the Nth row includes the table header on desktop,
+ // and exactly N cards on mobile. Fixing height (not merely max-height) makes
+ // the viewport deterministic; overflow-y:auto then scrolls the remaining rows.
+ const targetBottom=items[rowLimit-1].getBoundingClientRect().bottom;
  const containerTop=container.getBoundingClientRect().top;
- const targetBottom=target.getBoundingClientRect().bottom;
  const height=Math.ceil(targetBottom-containerTop);
- // Never apply a tiny measurement: it can happen during an incomplete layout
- // and collapses the entire list to a blank strip. All supported row limits
- // (10+) should produce a substantially taller viewport than this guard.
- if(height>=120)container.style.maxHeight=height+"px";
+ // Guard against incomplete layout measurements that could collapse the list.
+ if(height>=120)container.style.height=height+"px";
 }
 function renderContracts(){
  const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
