@@ -7,8 +7,8 @@ PROJECT = Path(__file__).resolve().parents[1]
 STATIC = PROJECT / "backend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 CSS_ENTRY = (STATIC / "styles.css").read_text(encoding="utf-8")
-CSS_MODULES = re.findall(r'@import\\s+url\\(["\\']\\./styles/([^"\\']+)["\\']\\)\\s*;', CSS_ENTRY)
-CSS = "\\n".join((STATIC / "styles" / name).read_text(encoding="utf-8") for name in CSS_MODULES)
+CSS_MODULES = re.findall(r'@import\s+url\(["\']\./styles/([^"\']+)["\']\)\s*;', CSS_ENTRY)
+CSS = "\n".join((STATIC / "styles" / name).read_text(encoding="utf-8") for name in CSS_MODULES)
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
