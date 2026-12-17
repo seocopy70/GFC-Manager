@@ -67,11 +67,13 @@
         <div class="workspace-toolbar customer-toolbar" id="customers-toolbar">
           <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
           <span class="customer-count"><strong id="customer-count">—</strong> 표시 중</span>
-          <select id="customer-category-filter" class="filter-select" aria-label="고객 분류"><option value="">분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
+          <select id="customer-category-filter" class="filter-select" aria-label="분류"><option value="">분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
           <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
-          <button class="button primary icon-add-button" id="new-customer" type="button" aria-label="고객 등록" title="고객 등록">＋</button>
-          <button class="button ghost small" id="toggle-held-customers" type="button">보류·거절 고객 보기</button>
-          <details id="customer-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="customer-column-options" class="column-options"></div></details>
+          <div class="workspace-actions">
+            <button class="icon-button archive-toggle" id="toggle-held-customers" type="button" aria-label="삭제된 고객 보관함" title="삭제된 고객 보관함" aria-pressed="false">🗃️</button>
+            <details id="customer-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="customer-column-options" class="column-options"></div></details>
+            <button class="button primary icon-add-button" id="new-customer" type="button" aria-label="고객 등록" title="고객 등록">＋</button>
+          </div>
         </div>
         <div class="table-wrap"><table><thead><tr id="customer-head"></tr></thead><tbody id="customer-rows"><tr><td colspan="6" class="empty">목록을 불러오는 중입니다.</td></tr></tbody></table></div>
         <div class="mobile-list" id="mobile-rows"></div>
@@ -81,9 +83,11 @@
           <div class="contract-filter-controls">
             <div class="search-wrap"><span>⌕</span><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색" autocomplete="off"><kbd>검색</kbd></div>
             <span class="customer-count"><strong id="contract-count">—</strong> 표시 중</span>
-            <select id="contract-type-filter" class="filter-select"><option value="">계약유형</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
-            <select id="contract-status-filter" class="filter-select"><option value="">유지</option><option value="정상유지">정상</option><option value="해지">해지</option><option value="실효">실효</option></select>
-            <button type="button" class="contract-view-tab" id="toggle-contract-archive" aria-pressed="false">보관함 보기</button>
+            <select id="contract-type-filter" class="filter-select" aria-label="계약"><option value="">계약</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
+            <select id="contract-status-filter" class="filter-select" aria-label="유지"><option value="">유지</option><option value="정상유지">정상</option><option value="해지">해지</option><option value="실효">실효</option></select>
+          </div>
+          <div class="workspace-actions">
+            <button type="button" class="icon-button archive-toggle" id="toggle-contract-archive" aria-label="보관함" title="보관함" aria-pressed="false">🗃️</button>
             <details id="contract-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="contract-column-options" class="column-options"></div></details>
             <button class="button primary icon-add-button" id="new-contract-button" type="button" aria-label="계약 등록" title="계약 등록">＋</button>
           </div>
