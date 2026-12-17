@@ -152,7 +152,10 @@ function applyRowLimit(container,selector,limit){
  const containerTop=container.getBoundingClientRect().top;
  const targetBottom=target.getBoundingClientRect().bottom;
  const height=Math.ceil(targetBottom-containerTop);
- if(height>0)container.style.maxHeight=height+"px";
+ // Never apply a tiny measurement: it can happen during an incomplete layout
+ // and collapses the entire list to a blank strip. All supported row limits
+ // (10+) should produce a substantially taller viewport than this guard.
+ if(height>=120)container.style.maxHeight=height+"px";
 }
 function renderContracts(){
  const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
