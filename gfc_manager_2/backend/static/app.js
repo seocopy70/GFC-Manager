@@ -63,7 +63,7 @@ async function submitLogin(e){
     const session=await api("api/auth/login",{method:"POST",body:credentials});
     form.reset();
     await startApp(session);
-    notice("GFC Manager 2.0에 로그인했습니다.","success");
+    clearNotice();
   }catch(err){showError(err);}
   finally{button.disabled=false;button.textContent="로그인";}
 }
