@@ -2,7 +2,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const state = { csrf:null, user:null, customerTotalCount:0, customers:[], contracts:[], active:null, candidates:[], pendingCustomer:null, searchTimer:null, joinDate:"2025-01", clubTier:"club_350", horizon:24, flow:"all", cashflow:[], allCashflow:[], selfCashflow:[], cashflowChart:null, safetyChart:null, archivedContracts:[], contractArchived:false, editingContractId:null, creatingContract:false, baseDate:null, pastMonths:0, detailType:"income", detailMonthIndex:0, customerView:"active", customerSortKey:"updated_at", customerSortOrder:"desc", customerHiddenColumns:JSON.parse(localStorage.getItem("gfc2_customer_hidden_columns")||"[]"),
   customerColumnOrder:JSON.parse(localStorage.getItem("gfc2_customer_column_order")||"[]"),
-  customerColumnWidths:JSON.parse(localStorage.getItem("gfc2_customer_column_widths")||"{}"), customerPageSize:[10,20,50,100].includes(Number(localStorage.getItem("gfc2_customer_page_size")))?Number(localStorage.getItem("gfc2_customer_page_size")):20, contractPageSize:[10,20,50,100].includes(Number(localStorage.getItem("gfc2_contract_page_size")))?Number(localStorage.getItem("gfc2_contract_page_size")):20, contractHiddenColumns:JSON.parse(localStorage.getItem("gfc2_contract_hidden_columns")||'["product_group","payment_years","tp","surrender_value_16","termination_month","promotions","memo","updated_at","created_at"]'), contractColumnOrder:JSON.parse(localStorage.getItem("gfc2_contract_column_order")||"[]"), contractColumnWidths:JSON.parse(localStorage.getItem("gfc2_contract_column_widths")||"{}"), contractSortKey:"start_date", contractSortOrder:"desc" };
+  customerColumnWidths:JSON.parse(localStorage.getItem("gfc2_customer_column_widths")||"{}"), contractHiddenColumns:JSON.parse(localStorage.getItem("gfc2_contract_hidden_columns")||'["product_group","payment_years","tp","surrender_value_16","termination_month","promotions","memo","updated_at","created_at"]'), contractColumnOrder:JSON.parse(localStorage.getItem("gfc2_contract_column_order")||"[]"), contractColumnWidths:JSON.parse(localStorage.getItem("gfc2_contract_column_widths")||"{}"), contractSortKey:"start_date", contractSortOrder:"desc" };
 
 function esc(v="") { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function date(v) { if(!v) return "—"; const d=new Date(v); return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
@@ -136,39 +136,13 @@ function renderContractColumnSettings(defs){
  const host=$("#contract-column-options");if(!host)return;
  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{const visible=!state.contractHiddenColumns.includes(c.key)||c.fixed;return '<div class="column-option-row" draggable="'+(i===0?'false':'true')+'" data-drag-column="'+esc(c.key)+'" data-order-index="'+i+'"><label><input type="checkbox" data-contract-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label||"삭제")+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-contract-column-move="-1" data-column-key="'+esc(c.key)+'" '+(i===0?'disabled':'')+' aria-label="'+esc(c.label||"삭제")+' 위로">↑</button><button type="button" data-contract-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label||"삭제")+' 아래로">↓</button></span></div>';}).join("")+'<small>삭제 아이콘은 항상 표시됩니다. 표시 항목과 순서는 이 브라우저에 저장됩니다.</small>';
 }
-// JavaScript sets the viewport to the selected number of rows; CSS owns scrolling.
-function resetRowLimit(container){
- if(!container)return;
- container.style.removeProperty("height");
- container.style.removeProperty("max-height");
- container.classList.remove("row-limit-scroll");
-}
-function applyRowLimit(container,selector,limit){
- if(!container)return;
- resetRowLimit(container);
- // Do not measure a list while its parent view is hidden.
- if(!container.getClientRects().length)return;
- const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
- const rowLimit=Math.max(1,Number(limit)||1);
- // Short lists keep their natural height and never show an unnecessary scrollbar.
- if(items.length<=rowLimit)return;
- // The measured bottom of the Nth row includes the table header on desktop,
- // and exactly N cards on mobile. Fixing height (not merely max-height) makes
- // the viewport deterministic; overflow-y:auto then scrolls the remaining rows.
- const targetBottom=items[rowLimit-1].getBoundingClientRect().bottom;
- const containerTop=container.getBoundingClientRect().top;
- const height=Math.ceil(targetBottom-containerTop);
- // Guard against incomplete layout measurements that could collapse the list.
- if(height>=120){container.style.height=height+"px";container.classList.add("row-limit-scroll");}
-}
 function renderContracts(){
- const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
  const allRows=state.contractArchived?state.archivedContracts:state.contracts,query=($("#contract-list-search")?.value||"").trim().toLocaleLowerCase("ko"),type=$("#contract-type-filter")?.value||"",status=$("#contract-status-filter")?.value||"";
  const defs=orderedContractColumns(contractColumnDefs()),visible=defs.filter(c=>!state.contractHiddenColumns.includes(c.key)||c.fixed);renderContractColumnSettings(defs);
  const rows=allRows.filter(c=>(!query||[c.client,c.title,c.company].some(v=>String(v||"").toLocaleLowerCase("ko").includes(query)))&&(!type||c.contract_type===type)&&(!status||(status==="정상유지"?(c.status==="정상유지"||c.status==="정상"):c.status===status)));
  $("#contract-count").textContent=rows.length.toLocaleString("ko-KR")+"건";
  rows.sort((x,y)=>{const av=contractSortValue(x,state.contractSortKey),bv=contractSortValue(y,state.contractSortKey),cmp=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),"ko",{numeric:true,sensitivity:"base"});return (state.contractSortOrder==="asc"?1:-1)*cmp;});
- const pageRows=rows; $("#contract-row-limit").querySelector("summary").textContent=String(state.contractPageSize); $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
+ const pageRows=rows;
  $("#contract-head").innerHTML=visible.map(c=>{const sortable=c.sortable!==false&&c.key!=="delete",active=state.contractSortKey===c.key,arrow=active?(state.contractSortOrder==="asc"?" ▲":" ▼"):"",width=state.contractColumnWidths[c.key];return '<th class="'+(c.fixed?"row-delete-heading":"sortable-th")+'" scope="col" '+(sortable?'data-contract-sort="'+esc(c.key)+'" aria-sort="'+(active?(state.contractSortOrder==="asc"?"ascending":"descending"):"none")+'"':'')+' style="'+(width?'width:'+Number(width)+'px;min-width:'+Number(width)+'px':'')+'">'+esc(c.label)+arrow+(c.fixed?'':'<span class="column-resizer" data-contract-resize-column="'+esc(c.key)+'" title="끌어서 열 너비 조정"></span>')+'</th>';}).join("");
  const action=c=>state.contractArchived?'<button class="icon-button restore-contract icon-only-action" type="button" data-restore-contract="'+esc(c.id)+'" aria-label="계약 복원" title="복원">↩</button>':'<button class="icon-button trash-button" type="button" data-archive-contract="'+esc(c.id)+'" aria-label="계약 보관" title="보관">🗑</button>';
  const statusTag=c=>'<span class="contract-status status-'+(c.status==="해지"?"ended":c.status==="실효"?"lapsed":"active")+'">'+esc(c.status||"—")+'</span>';
@@ -187,8 +161,6 @@ function renderContracts(){
  };
  $("#contract-rows").innerHTML=pageRows.length?pageRows.map(c=>'<tr class="clickable-row" data-open-contract="'+esc(c.id)+'">'+visible.map(col=>cell(c,col)).join("")+'</tr>').join(""):'<tr><td colspan="'+visible.length+'" class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</td></tr>';
  $("#contract-mobile-rows").innerHTML=pageRows.length?pageRows.map(c=>'<article class="history-row contract-mobile-row" data-open-contract="'+esc(c.id)+'"><div><strong class="contract-product-name">'+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.client||"고객 미기재")+' · '+date(c.start_date)+'</small><strong class="contract-premium">'+Number(c.premium||0).toLocaleString("ko-KR")+'원</strong><small>'+esc(c.company||"—")+' · '+esc(c.contract_type||"—")+' · '+esc(c.status||"—")+'</small></div><div class="contract-actions">'+action(c)+'</div></article>').join(""):'<div class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</div>';
- applyRowLimit($("#contract-list-wrap"),"#contract-rows > tr",state.contractPageSize);
- applyRowLimit($("#contract-mobile-rows"),".contract-mobile-row",state.contractPageSize);
 
 }
 function updateTerminationField(){const field=$("#termination-month-field");const status=$("#contract-edit-form").elements.status.value;field.hidden=status!=="해지"&&status!=="실효";}
@@ -319,8 +291,7 @@ function renderCustomerColumnSettings(defs){
   }).join("")+'<small>고객 이름과 삭제 아이콘은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
- const customerWrap=$("#customer-list-wrap"),customerMobile=$("#mobile-rows");resetRowLimit(customerWrap);resetRowLimit(customerMobile);
-  $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
+
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
   const deletedView=state.customerView==="deleted";
   const filtered=state.customers.filter(c=>deletedView||((!categoryFilter||c.category===categoryFilter)&&(!sourceFilter||c.source===sourceFilter)));
@@ -367,8 +338,6 @@ function renderCustomers(){
     return '<tr class="'+(deletedView?"archived-customer-row":"clickable-row")+(deletedView?"":"\" data-open-customer=\""+esc(c.id))+'">'+cells+'</tr>';
   }).join("");
   $("#mobile-rows").innerHTML=pageRows.map(c=>{const category=c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified",memo=String(c.latest_consultation_content||"").replace(/\\s+/g," ").slice(0,42);return '<article class="mobile-customer-row"><button type="button" class="mobile-customer" '+(deletedView?'':'data-open-customer="'+esc(c.id)+'"')+'><span class="mobile-customer-main"><strong class="customer-list-name">'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+' · '+(c.updated_at?date(c.updated_at):"")+'</small>'+(memo?'<small class="mobile-customer-memo">메모 · '+esc(memo)+'</small>':'')+'</span><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></button>'+(deletedView?'<button type="button" class="icon-button restore-customer" data-restore-customer="'+esc(c.id)+'" aria-label="고객 복원" title="복원">↩</button>':'<button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button>')+'</article>'}).join("");
- applyRowLimit($("#customer-list-wrap"),"#customer-rows > tr",state.customerPageSize);
- applyRowLimit($("#mobile-rows"),".mobile-customer-row",state.customerPageSize);
 
 }
 function resetCustomerForm(){
@@ -781,14 +750,9 @@ function switchView(view,{history:recordHistory=true}={}){
  if(view==="settings")$(".settings-tab").setAttribute("aria-current","page");else $(".settings-tab").removeAttribute("aria-current");
  $("#page-title").textContent=({dashboard:"수지관리",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"수지관리";
  if(view==="dashboard")loadDashboard();if(view==="contracts")loadContracts();if(view==="settings")loadCustomFieldSettings();
- // Recalculate row limits only after the selected view has become measurable.
  requestAnimationFrame(()=>{
   if(view==="customers"){
-   applyRowLimit($("#customer-list-wrap"),"#customer-rows > tr",state.customerPageSize);
-   applyRowLimit($("#mobile-rows"),".mobile-customer-row",state.customerPageSize);
   }else if(view==="contracts"){
-   applyRowLimit($("#contract-list-wrap"),"#contract-rows > tr",state.contractPageSize);
-   applyRowLimit($("#contract-mobile-rows"),".contract-mobile-row",state.contractPageSize);
   }
  });
 }
@@ -806,7 +770,6 @@ document.addEventListener("click",e=>{
  const archive=e.target.closest("[data-archive-contract]");if(archive){archiveContract(archive.dataset.archiveContract);return;}
  const restore=e.target.closest("[data-restore-contract]");if(restore){restoreContract(restore.dataset.restoreContract);return;}
  const restoreCustomer=e.target.closest("[data-restore-customer]");if(restoreCustomer){restoreCustomerRecord(restoreCustomer.dataset.restoreCustomer);return;}
- const rowLimit=e.target.closest("[data-row-limit]");if(rowLimit){const kind=rowLimit.dataset.rowLimit,limit=Number(rowLimit.dataset.limit);if([10,20,50,100].includes(limit)){if(kind==="customer"){state.customerPageSize=limit;localStorage.setItem("gfc2_customer_page_size",String(limit));renderCustomers();}else{state.contractPageSize=limit;localStorage.setItem("gfc2_contract_page_size",String(limit));renderContracts();}const details=$("#"+kind+"-row-limit");if(details)details.open=false;}return;}
  const contractView=e.target.closest("[data-contract-view]");if(contractView){loadContracts(contractView.dataset.contractView==="archived");return;}
  const detail=e.target.closest("[data-detail]");if(detail){openDashboardDetail(detail.dataset.detail);return;}
  const flow=e.target.closest("[data-flow]");if(flow){state.flow=flow.dataset.flow;$$("[data-flow]").forEach(x=>{const active=x===flow;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active));});renderCashflow();return;}
