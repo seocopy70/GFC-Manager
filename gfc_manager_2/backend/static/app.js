@@ -46,6 +46,12 @@ async function startApp(session){
   $("#user-name").textContent=session.user.username||session.user.email||"로그인 사용자";
   $("#logout-button").hidden=false;
   close("login-dialog");
+  // Browsers may restore stale form values on reload; never let an old search/filter
+  // silently turn the initial customer list into an empty result.
+  $("#search").value="";
+  $("#customer-category-filter").selectedIndex=0;
+  $("#customer-source-filter").selectedIndex=0;
+  state.customerView="active";
   await loadCustomers();
   await loadContracts();
   await loadDashboardSettings();
@@ -256,7 +262,10 @@ async function loadCustomers(){
   const params=new URLSearchParams();if(q)params.set("q",q);if(state.customerView!=="active")params.set("view",state.customerView);
   try {
     const [result,activeAll,custom,fieldDefs]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/customers?view=active"),api("api/custom-field-list-values"),api("api/custom-fields")]);
-    state.customers=result.customers||[];
+    // The explicit active endpoint is authoritative for the default list.
+    // Reuse it when there is no search query instead of depending on an
+    // implicit default view parameter.
+    state.customers=(state.customerView==="active"&&!q?(activeAll.customers||[]):(result.customers||[]));
     state.customerTotalCount=(activeAll.customers||[]).length;
     $("#dash-customer-count").textContent=state.customerTotalCount.toLocaleString("ko-KR")+"명";state.customFields=fieldDefs.custom_fields||[];state.customFieldValues={};
     (custom.values||[]).forEach(v=>{state.customFieldValues[v.customer_id] ||= {};state.customFieldValues[v.customer_id][v.field_id]=v.field_value;});
