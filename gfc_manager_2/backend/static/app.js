@@ -141,12 +141,18 @@ function resetRowLimit(container){if(container)container.style.removeProperty("m
 function applyRowLimit(container,selector,limit){
  if(!container)return;
  resetRowLimit(container);
+ // A view may be rendered while its parent section still has [hidden].
+ // Measuring in that state returns zero-height rows and used to set max-height:1px,
+ // permanently collapsing the list after the view became visible.
+ if(!container.getClientRects().length)return;
  const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
  const rowLimit=Math.max(1,Number(limit)||1);
  if(items.length<=rowLimit)return;
  const target=items[rowLimit-1];
- const height=Math.ceil(target.getBoundingClientRect().bottom-container.getBoundingClientRect().top);
- container.style.maxHeight=Math.max(1,height)+"px";
+ const containerTop=container.getBoundingClientRect().top;
+ const targetBottom=target.getBoundingClientRect().bottom;
+ const height=Math.ceil(targetBottom-containerTop);
+ if(height>0)container.style.maxHeight=height+"px";
 }
 function renderContracts(){
  const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
@@ -749,6 +755,16 @@ function switchView(view,{history:recordHistory=true}={}){
  if(view==="settings")$(".settings-tab").setAttribute("aria-current","page");else $(".settings-tab").removeAttribute("aria-current");
  $("#page-title").textContent=({dashboard:"수지관리",customers:"고객 관리",contracts:"계약 관리",settings:"설정"})[view]||"수지관리";
  if(view==="dashboard")loadDashboard();if(view==="contracts")loadContracts();if(view==="settings")loadCustomFieldSettings();
+ // Recalculate row limits only after the selected view has become measurable.
+ requestAnimationFrame(()=>{
+  if(view==="customers"){
+   applyRowLimit($("#customer-list-wrap"),"#customer-rows > tr",state.customerPageSize);
+   applyRowLimit($("#mobile-rows"),".mobile-customer-row",state.customerPageSize);
+  }else if(view==="contracts"){
+   applyRowLimit($("#contract-list-wrap"),"#contract-rows > tr",state.contractPageSize);
+   applyRowLimit($("#contract-mobile-rows"),".contract-mobile-row",state.contractPageSize);
+  }
+ });
 }
 document.addEventListener("click",e=>{
  const nav=e.target.closest("[data-view]");if(nav){switchView(nav.dataset.view);return;}
