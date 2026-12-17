@@ -2,8 +2,8 @@ const CACHE_NAME = "gfc2-shell-v1";
 const SHELL = [
   "/gfc2/",
   "/gfc2/manifest.webmanifest",
-  "/gfc2/assets/styles.css?v=20261218-pwa1",
-  "/gfc2/assets/app.js?v=20261218-pwa1",
+  "/gfc2/assets/styles.css?v=20261218-7",
+  "/gfc2/assets/app.js?v=20261218-7",
   "/gfc2/assets/js/financial-engine.js",
   "/gfc2/assets/pwa-icon.svg"
 ];
