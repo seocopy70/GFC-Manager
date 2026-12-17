@@ -1027,3 +1027,24 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     font-weight:800;
   }
 }
+
+
+/* Final mobile edge reset: apply to narrow and wide phone viewports alike. */
+@media (max-width:760px){
+  html,body,.app-shell{width:100%;max-width:100%;margin:0;}
+  .main{
+    width:100%!important;max-width:100%!important;
+    margin-left:0!important;margin-right:0!important;
+    padding-left:0!important;padding-right:0!important;
+  }
+  .customer-workspace,.contract-workspace{
+    width:100%!important;max-width:100%!important;
+    margin-left:0!important;margin-right:0!important;
+    padding-left:0!important;padding-right:0!important;
+  }
+  .customer-workspace>.content-card,.contract-workspace>.content-card{
+    margin-left:0!important;margin-right:0!important;
+    padding-left:0!important;padding-right:0!important;
+    border-left:0;border-right:0;border-radius:0;
+  }
+}
