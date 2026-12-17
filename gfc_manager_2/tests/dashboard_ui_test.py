@@ -239,7 +239,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_contract_column_settings_cover_entry_fields(self):
         for key in ("product_group", "payment_years", "tp", "surrender_value_16",
                     "termination_month", "promotions", "memo", "updated_at", "created_at"):
-            self.assertIn('key="' + key + '"', APP)
+            self.assertIn('key:"' + key + '"', APP)
         self.assertIn('label:"상품군"', APP)
         self.assertIn('label:"프로모션"', APP)
         self.assertIn('data-contract-column', APP)
