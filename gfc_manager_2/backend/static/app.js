@@ -140,6 +140,7 @@ function applyRowLimit(container,selector,limit){
  container.style.overflowY="auto";
 }
 function renderContracts(){
+ const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");if(contractWrap)contractWrap.style.maxHeight="";if(contractMobile)contractMobile.style.maxHeight="";
  const allRows=state.contractArchived?state.archivedContracts:state.contracts,query=($("#contract-list-search")?.value||"").trim().toLocaleLowerCase("ko"),type=$("#contract-type-filter")?.value||"",status=$("#contract-status-filter")?.value||"";
  const defs=orderedContractColumns(contractColumnDefs()),visible=defs.filter(c=>!state.contractHiddenColumns.includes(c.key)||c.fixed);renderContractColumnSettings(defs);
  const rows=allRows.filter(c=>(!query||[c.client,c.title,c.company].some(v=>String(v||"").toLocaleLowerCase("ko").includes(query)))&&(!type||c.contract_type===type)&&(!status||(status==="정상유지"?(c.status==="정상유지"||c.status==="정상"):c.status===status)));
@@ -291,6 +292,7 @@ function renderCustomerColumnSettings(defs){
   }).join("")+'<small>고객 이름과 삭제 아이콘은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
+ const customerWrap=$("#customer-list-wrap"),customerMobile=$("#mobile-rows");if(customerWrap)customerWrap.style.maxHeight="";if(customerMobile)customerMobile.style.maxHeight="";
   $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
   const deletedView=state.customerView==="deleted";
