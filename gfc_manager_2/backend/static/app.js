@@ -141,6 +141,7 @@ function resetRowLimit(container){
  if(!container)return;
  container.style.removeProperty("height");
  container.style.removeProperty("max-height");
+ container.classList.remove("row-limit-scroll");
 }
 function applyRowLimit(container,selector,limit){
  if(!container)return;
@@ -158,7 +159,7 @@ function applyRowLimit(container,selector,limit){
  const containerTop=container.getBoundingClientRect().top;
  const height=Math.ceil(targetBottom-containerTop);
  // Guard against incomplete layout measurements that could collapse the list.
- if(height>=120)container.style.height=height+"px";
+ if(height>=120){container.style.height=height+"px";container.classList.add("row-limit-scroll");}
 }
 function renderContracts(){
  const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
