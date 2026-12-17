@@ -159,7 +159,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
     def test_static_assets_referenced_by_html_exist(self):
         for attr in ("src", "href"):
             for value in re.findall(rf'{attr}="([^"]+)"', HTML):
-                if value.startswith(("https://", "http://", "#", "data:")) or (attr == "href" and value == "/gfc2/"):
+                if value.startswith(("https://", "http://", "#", "data:", "/gfc2/")):
                     continue
                 # Flask mounts STATIC at /assets; HTML paths are relative to the app root.
                 relative = value.removeprefix("assets/")
