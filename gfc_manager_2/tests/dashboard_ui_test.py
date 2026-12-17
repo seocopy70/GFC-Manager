@@ -297,7 +297,6 @@ class DashboardUiRegressionTests(unittest.TestCase):
 
 
     def test_initial_customer_view_clears_restored_search_and_filters(self):
-        self.assertIn('$("#search")', APP) if False else None
         self.assertIn('$("#search").value="";', APP)
         self.assertIn('$("#customer-category-filter").selectedIndex=0;', APP)
         self.assertIn('$("#customer-source-filter").selectedIndex=0;', APP)
