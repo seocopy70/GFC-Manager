@@ -872,3 +872,5 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
  .row-limit-settings>summary{width:34px;height:34px;min-width:34px}
  .row-limit-options{right:0}
 }
+
+.customer-name-cell>strong,.customer-list-name{display:block;font-size:14px!important;line-height:1.4;color:#244a9a!important;font-weight:850!important}.customer-name-cell .subline{display:block;margin-top:3px;font-size:11px;color:#7c899d}.column-option-row{cursor:grab;touch-action:pan-y}.column-option-row[draggable="false"]{cursor:default}.column-option-row.dragging{opacity:.4}.column-option-row.drag-over{outline:2px dashed #7694df;outline-offset:2px;background:#eef3ff;border-radius:7px}.column-option-row button:disabled{opacity:.3;cursor:not-allowed}
