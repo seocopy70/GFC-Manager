@@ -279,8 +279,8 @@ function renderCustomerColumnSettings(defs){
 }
 function renderCustomers(){
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
-  const filtered=state.customers.filter(c=>(!categoryFilter||c.category===categoryFilter)&&(!sourceFilter||c.source===sourceFilter));
   const deletedView=state.customerView==="deleted";
+  const filtered=state.customers.filter(c=>deletedView||((!categoryFilter||c.category===categoryFilter)&&(!sourceFilter||c.source===sourceFilter)));
   $("#customer-count").textContent=filtered.length.toLocaleString("ko-KR")+"명";
   $("#customer-category-filter").classList.toggle("hidden",deletedView);
   $("#customer-source-filter").classList.toggle("hidden",deletedView);
