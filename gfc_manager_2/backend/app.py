@@ -105,6 +105,19 @@ def create_app():
     def frontend():
         return send_from_directory(app.static_folder, "index.html")
 
+    @app.get("/manifest.webmanifest")
+    def pwa_manifest():
+        response=send_from_directory(app.static_folder,"manifest.webmanifest",mimetype="application/manifest+json")
+        response.headers["Cache-Control"]="no-cache"
+        return response
+
+    @app.get("/sw.js")
+    def pwa_service_worker():
+        response=send_from_directory(app.static_folder,"sw.js",mimetype="application/javascript")
+        response.headers["Service-Worker-Allowed"]="/gfc2/"
+        response.headers["Cache-Control"]="no-cache"
+        return response
+
     @app.get("/api/health")
     def health(): return jsonify(status="ok",application="gfc-manager-2.0",database="not_checked")
 
