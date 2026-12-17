@@ -908,3 +908,22 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   width:100%;
   min-width:0;
 }
+
+
+/* Desktop workspace width: keep dashboard and work tabs comfortably inset. */
+@media (min-width: 761px){
+  .main{width:min(calc(100% - 72px),1440px)!important;max-width:1440px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+}
+/* Visible drag targets for customer and contract column widths. */
+.table-wrap th{position:relative;overflow:visible}
+.column-resizer{position:absolute;z-index:5;top:0;right:-4px;width:12px;height:100%;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;background:transparent}
+.column-resizer::after{content:"";position:absolute;top:22%;bottom:22%;right:4px;width:2px;border-radius:2px;background:#c6cfdd;opacity:.7}
+.column-resizer:hover::after{background:#5276ce;opacity:1;width:3px}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+.customer-consent-fields{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:4px 0}
+.customer-consent-fields .check-label{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;color:#43516a;cursor:pointer}
+.customer-consent-fields input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;accent-color:#4568bd}
+.customer-form-grid textarea{width:100%;min-width:0;min-height:66px;resize:vertical;border:1px solid #e1e6ee;border-radius:7px;padding:10px 11px;font:inherit;font-size:13px;color:#26334a;background:#fff}
+.customer-consent-cell{text-align:center}
+.customer-consent-toggle{width:16px;height:16px;min-height:0;accent-color:#4568bd;cursor:pointer}
+.archive-toggle .archive-icon{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
