@@ -1322,3 +1322,14 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
  .customer-toolbar .filter-select option,.contract-toolbar .filter-select option{color:#26354b!important;background:#fff!important;font-size:15px!important}
  .customer-toolbar .search-wrap input,.contract-toolbar .search-wrap input{font-size:14px!important}
 }
+
+@media(max-width:560px){
+ .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
+  grid-template-columns:36px 36px minmax(0,1fr) auto!important;
+  grid-template-rows:36px 36px!important;
+ }
+ .customer-toolbar .search-wrap,.contract-toolbar .search-wrap{grid-column:1/-1!important;grid-row:1!important}
+ .customer-toolbar #customer-category-filter,.contract-toolbar #contract-type-filter{grid-column:1!important;grid-row:2!important}
+ .customer-toolbar #customer-source-filter,.contract-toolbar #contract-status-filter{grid-column:2!important;grid-row:2!important;margin-left:0!important}
+ .customer-toolbar .workspace-actions,.contract-toolbar .workspace-actions{grid-column:4!important;grid-row:2!important}
+}
