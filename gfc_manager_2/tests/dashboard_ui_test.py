@@ -182,9 +182,9 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn("deleted_at IS NOT NULL", backend)
         self.assertIn("deleted_at IS NULL", backend)
         self.assertIn('/api/customers/<customer_id>/restore', backend)
-        self.assertIn("category_filter", backend)
-        self.assertIn("IN ('보류','거절')", backend)
-        self.assertIn("NOT IN ('보류','거절')", backend)
+        self.assertNotIn("category_filter", backend)
+        self.assertNotIn("NOT IN ('보류','거절')", backend)
+        self.assertIn("일반 목록에는 잠재·보유뿐 아니라 보류·거절 고객도 모두 포함한다.", backend)
 
     def test_customer_and_contract_workspaces_share_toolbar_and_card_layout(self):
         self.assertIn('class="content-card customer-workspace"', HTML)
@@ -226,7 +226,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('writing-mode:horizontal-tb', CSS)
 
 
-    def test_customer_deleted_archive_excludes_held_and_rejected_customers(self):
+    def test_deleted_customer_archive_is_separate_from_all_active_categories(self):
         self.assertIn('id="toggle-held-customers"', HTML)
         self.assertIn('🗃️', HTML)
         self.assertIn('data-restore-customer', APP)
@@ -234,6 +234,8 @@ class DashboardUiRegressionTests(unittest.TestCase):
         backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
         self.assertIn('if view == "deleted":', backend)
         self.assertIn('deleted_filter = "c.deleted_at IS NOT NULL"', backend)
+        self.assertIn('deleted_filter = "c.deleted_at IS NULL"', backend)
+        self.assertNotIn("NOT IN ('보류','거절')", backend)
         self.assertIn('deleted_at=NULL,updated_at=now()', backend)
 
     def test_contract_column_settings_cover_entry_fields(self):
@@ -244,11 +246,15 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('label:"프로모션"', APP)
         self.assertIn('data-contract-column', APP)
 
-    def test_list_workspaces_scroll_independently_with_fixed_toolbars(self):
-        self.assertIn('height:calc(100dvh - 188px)', CSS)
+    def test_selected_row_count_controls_list_height_without_inner_vertical_scroll(self):
+        self.assertIn('height:auto;max-height:none;overflow:visible', CSS)
+        self.assertNotIn('height:calc(100dvh - 188px)', CSS)
         self.assertIn('.customer-workspace .table-wrap,.contract-workspace .table-wrap', CSS)
-        self.assertIn('overflow:auto;', CSS)
+        self.assertIn('overflow-x:auto;overflow-y:hidden', CSS)
         self.assertIn('.customer-workspace .mobile-list,.contract-workspace .mobile-list', CSS)
+        self.assertIn('flex:0 0 auto;min-height:0;max-height:none;overflow:visible', CSS)
+        self.assertIn('rows.slice(0,state.contractPageSize)', APP)
+        self.assertIn('sorted.slice(0,state.customerPageSize)', APP)
         self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', CSS)
         self.assertIn('.customer-detail-modal[open],.customer-form-modal[open]', CSS)
         self.assertIn('display:flex;flex-direction:column;min-height:0', CSS)
