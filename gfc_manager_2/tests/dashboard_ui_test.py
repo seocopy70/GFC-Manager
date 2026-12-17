@@ -246,15 +246,18 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('label:"프로모션"', APP)
         self.assertIn('data-contract-column', APP)
 
-    def test_selected_row_count_controls_list_height_without_inner_vertical_scroll(self):
+    def test_selected_row_count_limits_visible_height_and_scrolls_remaining_rows(self):
         self.assertIn('height:auto;max-height:none;overflow:visible', CSS)
         self.assertNotIn('height:calc(100dvh - 188px)', CSS)
         self.assertIn('.customer-workspace .table-wrap,.contract-workspace .table-wrap', CSS)
-        self.assertIn('overflow-x:auto;overflow-y:hidden', CSS)
+        self.assertIn('overflow-x:auto;overflow-y:auto', CSS)
         self.assertIn('.customer-workspace .mobile-list,.contract-workspace .mobile-list', CSS)
-        self.assertIn('flex:0 0 auto;min-height:0;max-height:none;overflow:visible', CSS)
-        self.assertIn('rows.slice(0,state.contractPageSize)', APP)
-        self.assertIn('sorted.slice(0,state.customerPageSize)', APP)
+        self.assertIn('overflow-y:auto;overflow-x:hidden', CSS)
+        self.assertIn('function applyRowLimit(container,selector,limit)', APP)
+        self.assertIn('applyRowLimit($("#contract-list-wrap")', APP)
+        self.assertIn('applyRowLimit($("#customer-list-wrap")', APP)
+        self.assertIn('const pageRows=rows;', APP)
+        self.assertIn('const pageRows=sorted;', APP)
         self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', CSS)
         self.assertIn('.customer-detail-modal[open],.customer-form-modal[open]', CSS)
         self.assertIn('display:flex;flex-direction:column;min-height:0', CSS)
