@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#f5f7fb">
   <title>GFC Manager 2.0</title>
   <script defer src="/gfc2/assets/js/financial-engine.js"></script>
-  <link rel="stylesheet" href="/gfc2/assets/styles.css?v=20261218-2">
+  <link rel="stylesheet" href="/gfc2/assets/styles.css?v=20261218-3">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script defer src="/gfc2/assets/app.js?v=20261218-2"></script>
+  <script defer src="/gfc2/assets/app.js?v=20261218-3"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -66,7 +66,7 @@
       <section class="content-card customer-workspace" id="customers-card" hidden>
         <div class="workspace-toolbar customer-toolbar" id="customers-toolbar">
           <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="고객 이름, 전화번호, 이메일 검색" autocomplete="off"><kbd>검색</kbd></div>
-          <span class="customer-count"><strong id="customer-count">—</strong> 표시 중</span>
+          <span class="customer-count"><strong id="customer-count">—</strong></span>
           <select id="customer-category-filter" class="filter-select" aria-label="분류"><option value="">분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
           <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
           <div class="workspace-actions">
@@ -83,7 +83,7 @@
         <div class="workspace-toolbar contract-toolbar">
           <div class="contract-filter-controls">
             <div class="search-wrap"><span>⌕</span><input id="contract-list-search" type="search" placeholder="계약자·상품명·보험회사 검색" autocomplete="off"><kbd>검색</kbd></div>
-            <span class="customer-count"><strong id="contract-count">—</strong> 표시 중</span>
+            <span class="customer-count"><strong id="contract-count">—</strong></span>
             <select id="contract-type-filter" class="filter-select" aria-label="계약"><option value="">계약</option><option value="진성계약">진성계약</option><option value="자기계약">자기계약</option></select>
             <select id="contract-status-filter" class="filter-select" aria-label="유지"><option value="">유지</option><option value="정상유지">정상</option><option value="해지">해지</option><option value="실효">실효</option></select>
           </div>
