@@ -290,6 +290,8 @@ function customerColumnDefs(){
     {key:"primary_phone",label:"전화번호",get:c=>c.primary_phone||""},
     {key:"email",label:"이메일",get:c=>c.email||""},
     {key:"category",label:"분류",get:c=>c.category||""},
+    {key:"consent_essential",label:"필동",get:c=>c.consent_essential?1:0},
+    {key:"consent_marketing",label:"마케팅",get:c=>c.consent_marketing?1:0},
     {key:"consultation_summary",label:"메모",get:c=>c.latest_consulted_at||""},
     {key:"updated_at",label:"최근 수정",get:c=>c.updated_at||""},
     ...(state.customFields||[]).filter(f=>f.is_visible&&f.show_in_list).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(f=>({key:"cf_"+f.id,label:f.field_name,get:c=>(state.customFieldValues[c.id]||{})[f.id]||"",fieldId:f.id})),
@@ -355,6 +357,7 @@ function renderCustomers(){
       if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
       if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
       if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified";return '<td><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></td>';}
+      if(col.key==="consent_essential"||col.key==="consent_marketing"){const label=col.key==="consent_essential"?"필수 동의":"마케팅 동의";return '<td class="customer-consent-cell"><input type="checkbox" class="customer-consent-toggle" data-customer-consent="'+col.key+'" data-customer-id="'+esc(c.id)+'" aria-label="'+esc(c.name+" "+label)+'" title="'+label+'" '+(c[col.key]?"checked":"")+'></td>';}
       if(col.key==="consultation_summary")return '<td class="customer-consultation-cell" data-open-customer-consultations="'+esc(c.id)+'">'+(c.latest_consultation_content?'<span title="'+esc(c.latest_consultation_content)+'">'+esc(String(c.latest_consultation_content).replace(/\\s+/g," ").slice(0,55))+(String(c.latest_consultation_content).length>55?"…":"")+'</span><small>'+date(c.latest_consulted_at)+'</small>':'<span class="muted">메모 없음</span>')+'</td>';
        if(col.key==="updated_at")return '<td>'+date(c.updated_at)+'</td>';
       if(col.key==="delete")return '<td class="row-delete-cell">'+(deletedView?'<button type="button" class="icon-button restore-customer" data-restore-customer="'+esc(c.id)+'" aria-label="고객 복원" title="복원">↩</button>':'<button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button>')+'</td>';
@@ -393,7 +396,10 @@ function renderCustomerCustomFieldInputs(hostSelector,fields,values={}){
 function createPayload(){
   const d=formObject($("#customer-form"));
   return {name:d.name.trim(),phone:(d.phone||"").trim(),email:(d.email||"").trim()||null,
-    address:(d.address||"").trim()||null,category:(d.category||"").trim()||null,source:(d.source||"").trim()||null};
+    address:(d.address||"").trim()||null,category:(d.category||"").trim()||null,source:(d.source||"").trim()||null,
+    consent_essential:$("#customer-form").elements.consent_essential.checked,
+    consent_marketing:$("#customer-form").elements.consent_marketing.checked,
+    initial_memo:(d.initial_memo||"").trim()};
 }
 async function submitCustomer(force=false){
   const payload=state.pendingCustomer||createPayload();
@@ -409,7 +415,9 @@ async function submitCustomer(force=false){
         close("customer-dialog"); open("confirm-dialog"); return;
       }
     }
-    const created=await api("api/customers",{method:"POST",body:payload});
+    const {initial_memo,...customerPayload}=payload;
+    const created=await api("api/customers",{method:"POST",body:customerPayload});
+    if(initial_memo)await api("api/customers/"+encodeURIComponent(created.customer.id)+"/consultations",{method:"POST",body:{content:initial_memo}});
     const customValues=collectCustomerCustomFieldValues("#new-customer-custom-fields");
     if(Object.keys(customValues).length)await api("api/customers/"+encodeURIComponent(created.customer.id)+"/custom-field-values",{method:"PUT",body:{values:customValues}});
     close("confirm-dialog"); close("customer-dialog"); resetCustomerForm();
@@ -430,6 +438,8 @@ async function openCustomer(id,initialTab="profile"){
     $("#detail-subtitle").textContent="고객 정보 수정";
     const form=$("#edit-customer-form");
     for(const k of ["name","email","address","category","source"]) form.elements[k].value=state.active[k]||"";
+    form.elements.consent_essential.checked=!!state.active.consent_essential;
+    form.elements.consent_marketing.checked=!!state.active.consent_marketing;
     form.elements.phone.value=(result.phones||[]).find(p=>p.is_primary&&!p.valid_to)?.phone_number||"";
     await Promise.all([loadPhones(),loadConsultations(),loadCustomFields()]);
     switchTab(initialTab); open("detail-dialog");
@@ -463,7 +473,9 @@ async function saveProfile(event){
      const nextPhone=(d.phone||"").trim();
      const result=await api("api/customers/"+state.active.id,{method:"PATCH",body:{
        name:d.name.trim(),email:d.email.trim()||null,address:d.address.trim()||null,
-       category:d.category.trim()||null,source:d.source.trim()||null
+       category:d.category.trim()||null,source:d.source.trim()||null,
+       consent_essential:event.currentTarget.elements.consent_essential.checked,
+       consent_marketing:event.currentTarget.elements.consent_marketing.checked
      }});
      if(nextPhone!==currentPhone){
        const active=(before.phones||[]).find(p=>p.is_primary&&!p.valid_to);
@@ -529,20 +541,27 @@ const bindColumnDrag=(host,kind)=>{let dragged=null;host.addEventListener("drags
 });
 $("#customer-head").addEventListener("pointerdown",e=>{
  const handle=e.target.closest("[data-resize-column]");if(!handle)return;
- e.preventDefault();const key=handle.dataset.resizeColumn,th=handle.closest("th"),startX=e.clientX,startW=th.getBoundingClientRect().width;
+ e.preventDefault();const key=handle.dataset.resizeColumn,th=handle.closest("th"),startX=e.clientX,startW=th.getBoundingClientRect().width;e.stopPropagation();
  const move=ev=>{const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));th.style.width=w+"px";th.style.minWidth=w+"px";};
  const up=ev=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));state.customerColumnWidths[key]=w;saveCustomerColumnLayout();};
  document.addEventListener("pointermove",move);document.addEventListener("pointerup",up,{once:true});
 });
 
 
+$("#customer-rows").addEventListener("click",e=>{if(e.target.closest("[data-customer-consent]"))e.stopPropagation();});
+$("#customer-rows").addEventListener("change",async e=>{
+ const input=e.target.closest("[data-customer-consent]");if(!input)return;
+ const id=input.dataset.customerId,key=input.dataset.customerConsent,value=input.checked;
+ try{await api("api/customers/"+encodeURIComponent(id),{method:"PATCH",body:{[key]:value}});const customer=state.customers.find(c=>c.id===id);if(customer)customer[key]=value;}
+ catch(err){input.checked=!value;showError(err);}
+});
 $("#contract-list-search").addEventListener("input",renderContracts);
 $("#contract-type-filter").addEventListener("change",renderContracts);
 $("#contract-status-filter").addEventListener("change",renderContracts);
  $("#contract-column-options").addEventListener("change",e=>{const key=e.target.dataset.contractColumn;if(!key)return;state.contractHiddenColumns=e.target.checked?state.contractHiddenColumns.filter(x=>x!==key):[...state.contractHiddenColumns,key];saveContractColumnLayout();renderContracts();});
  $("#contract-column-options").addEventListener("click",e=>{const button=e.target.closest("[data-contract-column-move]");if(!button)return;const defs=orderedContractColumns(contractColumnDefs()),i=defs.findIndex(c=>c.key===button.dataset.columnKey),j=i+Number(button.dataset.contractColumnMove);if(i<=0||j<=0||j>=defs.length)return;[defs[i],defs[j]]=[defs[j],defs[i]];state.contractColumnOrder=defs.map(c=>c.key);saveContractColumnLayout();renderContracts();});
-$("#contract-head").addEventListener("click",e=>{const th=e.target.closest("[data-contract-sort]");if(!th)return;const key=th.dataset.contractSort;if(state.contractSortKey===key)state.contractSortOrder=state.contractSortOrder==="asc"?"desc":"asc";else{state.contractSortKey=key;state.contractSortOrder=key==="start_date"?"desc":"asc";}renderContracts();});
- $("#contract-head").addEventListener("pointerdown",e=>{const handle=e.target.closest("[data-contract-resize-column]");if(!handle)return;e.preventDefault();const key=handle.dataset.contractResizeColumn,th=handle.closest("th"),startX=e.clientX,startW=th.getBoundingClientRect().width;const move=ev=>{const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));th.style.width=w+"px";th.style.minWidth=w+"px";};const up=ev=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));state.contractColumnWidths[key]=w;saveContractColumnLayout();};document.addEventListener("pointermove",move);document.addEventListener("pointerup",up,{once:true});});
+$("#contract-head").addEventListener("click",e=>{if(e.target.closest("[data-contract-resize-column]"))return;const th=e.target.closest("[data-contract-sort]");if(!th)return;const key=th.dataset.contractSort;if(state.contractSortKey===key)state.contractSortOrder=state.contractSortOrder==="asc"?"desc":"asc";else{state.contractSortKey=key;state.contractSortOrder=key==="start_date"?"desc":"asc";}renderContracts();});
+ $("#contract-head").addEventListener("pointerdown",e=>{const handle=e.target.closest("[data-contract-resize-column]");if(!handle)return;e.preventDefault();const key=handle.dataset.contractResizeColumn,th=handle.closest("th"),startX=e.clientX,startW=th.getBoundingClientRect().width;e.stopPropagation();const move=ev=>{const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));th.style.width=w+"px";th.style.minWidth=w+"px";};const up=ev=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);const w=Math.max(90,Math.min(560,Math.round(startW+ev.clientX-startX)));state.contractColumnWidths[key]=w;saveContractColumnLayout();};document.addEventListener("pointermove",move);document.addEventListener("pointerup",up,{once:true});});
 $("#contract-type-filter").addEventListener("change",renderContracts);
 $("#contract-status-filter").addEventListener("change",renderContracts);
 $("#contract-edit-form").addEventListener("submit",submitContractEdit);
