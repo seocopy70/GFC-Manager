@@ -239,9 +239,9 @@ async function loadCustomers(){
   const q=$("#search").value.trim();
   const params=new URLSearchParams();if(q)params.set("q",q);if(state.customerView!=="active")params.set("view",state.customerView);
   try {
-    const [result,activeAll,heldAll,custom,fieldDefs]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/customers?view=active"),api("api/customers?view=held"),api("api/custom-field-list-values"),api("api/custom-fields")]);
+    const [result,activeAll,custom,fieldDefs]=await Promise.all([api("api/customers"+(params.toString()?"?"+params.toString():"")),api("api/customers?view=active"),api("api/custom-field-list-values"),api("api/custom-fields")]);
     state.customers=result.customers||[];
-    state.customerTotalCount=(activeAll.customers||[]).length+(heldAll.customers||[]).length;
+    state.customerTotalCount=(activeAll.customers||[]).length;
     $("#dash-customer-count").textContent=state.customerTotalCount.toLocaleString("ko-KR")+"명";state.customFields=fieldDefs.custom_fields||[];state.customFieldValues={};
     (custom.values||[]).forEach(v=>{state.customFieldValues[v.customer_id] ||= {};state.customFieldValues[v.customer_id][v.field_id]=v.field_value;});
     renderCustomers();
