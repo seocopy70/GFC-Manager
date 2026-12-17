@@ -735,7 +735,7 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   border-radius:8px;background:#eff9f3;color:#16754e;font-size:17px;line-height:1
 }
 .customer-workspace .table-wrap,.contract-workspace .table-wrap{
-  display:block;flex:0 0 auto;min-height:0;max-height:none;overflow-x:auto;overflow-y:hidden;
+  display:block;flex:0 0 auto;min-height:0;max-height:none;overflow-x:auto;overflow-y:auto;
   margin:0;border:1px solid #e7ebf2;border-radius:9px
 }
 .customer-workspace .table-wrap table,.contract-workspace .table-wrap table{

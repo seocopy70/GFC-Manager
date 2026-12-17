@@ -131,13 +131,14 @@ function renderContractColumnSettings(defs){
  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{const visible=!state.contractHiddenColumns.includes(c.key)||c.fixed;return '<div class="column-option-row" draggable="'+(i===0?'false':'true')+'" data-drag-column="'+esc(c.key)+'" data-order-index="'+i+'"><label><input type="checkbox" data-contract-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label||"삭제")+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-contract-column-move="-1" data-column-key="'+esc(c.key)+'" '+(i===0?'disabled':'')+' aria-label="'+esc(c.label||"삭제")+' 위로">↑</button><button type="button" data-contract-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label||"삭제")+' 아래로">↓</button></span></div>';}).join("")+'<small>삭제 아이콘은 항상 표시됩니다. 표시 항목과 순서는 이 브라우저에 저장됩니다.</small>';
 }
 function applyRowLimit(container,selector,limit){
- const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
+ if(!container)return;
  container.style.maxHeight="";
- if(!items.length)return;
- const target=items[Math.min(Math.max(1,Number(limit)||1),items.length)-1];
+ const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
+ const rowLimit=Math.max(1,Number(limit)||1);
+ if(items.length<=rowLimit)return;
+ const target=items[rowLimit-1];
  const height=Math.ceil(target.getBoundingClientRect().bottom-container.getBoundingClientRect().top);
  container.style.maxHeight=Math.max(1,height)+"px";
- container.style.overflowY="auto";
 }
 function renderContracts(){
  const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");if(contractWrap)contractWrap.style.maxHeight="";if(contractMobile)contractMobile.style.maxHeight="";
