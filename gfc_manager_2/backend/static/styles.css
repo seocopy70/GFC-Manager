@@ -997,7 +997,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 }
 
 
-/* All four mobile filters use one compact, identical two-character width. */
+/* Compact filter controls; keep the native option popup readable. */
 @media(max-width:680px){
   .customer-toolbar #customer-category-filter,
   .customer-toolbar #customer-source-filter,
@@ -1011,5 +1011,19 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     padding:6px 16px 6px 6px!important;
     font-size:10px!important;
     white-space:nowrap!important;
+  }
+  .customer-toolbar .filter-select option,
+  .contract-toolbar .filter-select option{
+    min-width:100px;
+    padding:7px 10px;
+    white-space:nowrap;
+    color:#26354b;
+    background:#fff;
+  }
+  .customer-toolbar .filter-select option[value=""],
+  .contract-toolbar .filter-select option[value=""]{
+    color:#fff;
+    background:#526987;
+    font-weight:800;
   }
 }
