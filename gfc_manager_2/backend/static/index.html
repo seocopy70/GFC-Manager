@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#f5f7fb">
   <title>GFC Manager 2.0</title>
   <script defer src="/gfc2/assets/js/financial-engine.js"></script>
-  <link rel="stylesheet" href="/gfc2/assets/styles.css?v=20261217-5">
+  <link rel="stylesheet" href="/gfc2/assets/styles.css?v=20261217-6">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script defer src="/gfc2/assets/app.js?v=20261217-5"></script>
+  <script defer src="/gfc2/assets/app.js?v=20261217-6"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -70,7 +70,7 @@
           <select id="customer-category-filter" class="filter-select" aria-label="분류"><option value="">분류</option><option>잠재</option><option>보유</option><option>보류</option><option>거절</option></select>
           <select id="customer-source-filter" class="filter-select" aria-label="유입"><option value="">유입</option><option>지인</option><option>개척</option><option>소개</option><option>인수</option></select>
           <div class="workspace-actions">
-            <button class="icon-button archive-toggle" id="toggle-held-customers" type="button" aria-label="삭제된 고객 보관함" title="삭제된 고객 보관함" aria-pressed="false">🗃️</button>
+            <button class="icon-button archive-toggle" id="toggle-held-customers" type="button" aria-label="삭제된 고객 보관함" title="삭제된 고객 보관함" aria-pressed="false"><svg class="archive-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5h17v13h-17zM2.5 3.5h19v4h-19zM9 12h6"/></svg></button>
             <details id="customer-column-settings" class="column-settings"><summary class="button ghost small icon-only" aria-label="열 설정" title="열 설정">☷</summary><div id="customer-column-options" class="column-options"></div></details>
             <details id="customer-row-limit" class="row-limit-settings"><summary aria-label="표시 줄 수" title="표시 줄 수">20</summary><div class="row-limit-options"><button type="button" data-row-limit="customer" data-limit="10">10</button><button type="button" data-row-limit="customer" data-limit="20">20</button><button type="button" data-row-limit="customer" data-limit="50">50</button><button type="button" data-row-limit="customer" data-limit="100">100</button></div></details>
             <button class="button primary icon-add-button" id="new-customer" type="button" aria-label="고객 등록" title="고객 등록">＋</button>
@@ -190,6 +190,8 @@
           <label>고객 분류<input name="category" maxlength="100" placeholder="예: 개인, 법인"></label>
           <label>유입 경로<input name="source" maxlength="100" placeholder="예: 소개, 기존 고객"></label>
           <label class="wide">주소<input name="address" maxlength="1000" placeholder="주소 입력"></label>
+          <div class="wide customer-consent-fields"><label class="check-label"><input type="checkbox" name="consent_essential"> 필수 동의(필동)</label><label class="check-label"><input type="checkbox" name="consent_marketing"> 마케팅 동의</label></div>
+          <label class="wide">첫 메모<textarea name="initial_memo" rows="2" maxlength="20000" placeholder="등록 시 함께 남길 메모(선택)"></textarea></label>
           <div class="wide customer-custom-fields"><div id="new-customer-custom-fields" class="custom-field-list"></div></div>
         </div>
         <p class="form-hint">동명이인은 등록할 수 있습니다. 이름과 전화번호가 기존 고객과 일치하면 중복 후보를 먼저 확인합니다.</p>
@@ -212,6 +214,7 @@
           <label>고객 분류<input name="category" maxlength="100"></label>
           <label>유입 경로<input name="source" maxlength="100"></label>
           <label class="wide">주소<input name="address" maxlength="1000"></label>
+          <div class="wide customer-consent-fields"><label class="check-label"><input type="checkbox" name="consent_essential"> 필수 동의(필동)</label><label class="check-label"><input type="checkbox" name="consent_marketing"> 마케팅 동의</label></div>
           <div class="wide customer-custom-fields"><div id="edit-customer-custom-fields" class="custom-field-list"><div class="empty">불러오는 중입니다.</div></div></div>
         </form>
       </section>
