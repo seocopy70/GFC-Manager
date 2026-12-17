@@ -333,21 +333,26 @@ def create_app():
     def list_customers():
         q=str(request.args.get("q") or "").strip()
         view=str(request.args.get("view") or "active").strip().lower()
-        category_filter = "AND COALESCE(c.category, '') IN ('보류','거절')" if view == "held" else "AND COALESCE(c.category, '') NOT IN ('보류','거절')"
+        if view == "deleted":
+            deleted_filter = "c.deleted_at IS NOT NULL"
+            category_filter = ""
+        else:
+            deleted_filter = "c.deleted_at IS NULL"
+            category_filter = "AND COALESCE(c.category, '') IN ('보류','거절')" if view == "held" else "AND COALESCE(c.category, '') NOT IN ('보류','거절')"
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,
+                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,c.deleted_at,
                   p.phone_number AS primary_phone, lc.content AS latest_consultation_content, lc.consulted_at AS latest_consulted_at FROM crm.customers c
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
                   LEFT JOIN LATERAL (SELECT content,consulted_at FROM crm.consultations
                     WHERE customer_id=c.id AND owner_id=c.owner_id ORDER BY consulted_at DESC,created_at DESC LIMIT 1) lc ON TRUE
-                  WHERE c.owner_id=%s AND c.deleted_at IS NULL
+                  WHERE c.owner_id=%s AND {deleted_filter}
                     {category_filter} AND
                     (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
                     (SELECT 1 FROM crm.customer_phones ph WHERE ph.customer_id=c.id AND ph.owner_id=c.owner_id
                      AND ph.phone_normalized LIKE %s)))
-                  ORDER BY c.updated_at DESC LIMIT 200""".format(category_filter=category_filter),
+                  ORDER BY c.updated_at DESC LIMIT 200""".format(deleted_filter=deleted_filter,category_filter=category_filter),
                   (g.user["id"],q,f"%{q}%",f"%{q}%",digits(q),f"%{digits(q)}%"))
                 rows=cur.fetchall()
         return jsonify(customers=[out(x) for x in rows])
@@ -411,6 +416,18 @@ def create_app():
                 cur.execute("""UPDATE crm.customers SET deleted_at=now(),updated_at=now()
                     WHERE id=%s AND owner_id=%s AND deleted_at IS NULL RETURNING id""",(cid,g.user["id"]))
                 if not cur.fetchone(): return jsonify(error="삭제할 고객을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
+    @app.post("/api/customers/<customer_id>/restore")
+    @login_required(True)
+    def restore_customer(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.customers SET deleted_at=NULL,updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND deleted_at IS NOT NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="복원할 삭제 고객을 찾을 수 없습니다."),404
         return jsonify(ok=True)
 
     @app.get("/api/customers/<customer_id>")
