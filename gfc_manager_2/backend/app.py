@@ -11,7 +11,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 COOKIE = "gfc2_session"
-FIELDS = {"name", "email", "address", "category", "source"}
+FIELDS = {"name", "email", "address", "category", "source", "consent_essential", "consent_marketing"}
 
 @contextmanager
 def db():
@@ -340,7 +340,7 @@ def create_app():
             deleted_filter = "c.deleted_at IS NULL"
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,c.deleted_at,
+                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.consent_essential,c.consent_marketing,c.created_at,c.updated_at,c.deleted_at,
                   p.phone_number AS primary_phone, lc.content AS latest_consultation_content, lc.consulted_at AS latest_consulted_at FROM crm.customers c
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
@@ -366,9 +366,9 @@ def create_app():
         if phone and not valid_phone(phone): return jsonify(error="전화번호 형식을 확인해주세요."),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""INSERT INTO crm.customers(owner_id,name,email,address,category,source)
-                  VALUES(%s,%s,%s,%s,%s,%s) RETURNING id,name,email,address,category,source,created_at""",
-                  (g.user["id"],name,d.get("email"),d.get("address"),d.get("category"),d.get("source")))
+                cur.execute("""INSERT INTO crm.customers(owner_id,name,email,address,category,source,consent_essential,consent_marketing)
+                  VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id,name,email,address,category,source,consent_essential,consent_marketing,created_at""",
+                  (g.user["id"],name,d.get("email"),d.get("address"),d.get("category"),d.get("source"),d.get("consent_essential") is True,d.get("consent_marketing") is True))
                 customer=out(cur.fetchone())
                 if phone:
                     cur.execute("""INSERT INTO crm.customer_phones(owner_id,customer_id,phone_number,phone_normalized,is_primary)
@@ -435,7 +435,7 @@ def create_app():
         if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,name,email,address,category,source,created_at,updated_at
+                cur.execute("""SELECT id,name,email,address,category,source,consent_essential,consent_marketing,created_at,updated_at
                   FROM crm.customers WHERE id=%s AND owner_id=%s AND deleted_at IS NULL""",(cid,g.user["id"]))
                 row=cur.fetchone()
                 if not row: return jsonify(error="고객을 찾을 수 없습니다."),404
@@ -453,6 +453,8 @@ def create_app():
         if has_rrn_field(d):
             return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
         values={k:d[k] for k in FIELDS if k in d}
+        for flag in ("consent_essential","consent_marketing"):
+            if flag in values: values[flag] = values[flag] is True
         if not values: return jsonify(error="수정할 항목이 없습니다."),400
         if "name" in values:
             values["name"]=str(values["name"] or "").strip()
@@ -461,7 +463,7 @@ def create_app():
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
                 cols=sorted(values); sets=", ".join(f"{k}=%s" for k in cols)
-                cur.execute(f"UPDATE crm.customers SET {sets},updated_at=now() WHERE id=%s AND owner_id=%s RETURNING id,name,email,address,category,source,updated_at",
+                cur.execute(f"UPDATE crm.customers SET {sets},updated_at=now() WHERE id=%s AND owner_id=%s RETURNING id,name,email,address,category,source,consent_essential,consent_marketing,updated_at",
                             (*[values[k] for k in cols],cid,g.user["id"]))
                 row=out(cur.fetchone())
         return jsonify(customer=row)
