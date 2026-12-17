@@ -787,6 +787,7 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 .mobile-customer-row .mobile-customer{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:7px 5px}
 .mobile-customer-row .trash-button,.mobile-customer-row .restore-customer{flex:0 0 30px}
 @media(max-width:760px){
+  .contract-toolbar .contract-filter-controls{display:contents}
   .customer-workspace,.contract-workspace{
     height:calc(100dvh - 178px);max-height:calc(100dvh - 150px);min-height:250px;
     padding:8px 7px 7px
