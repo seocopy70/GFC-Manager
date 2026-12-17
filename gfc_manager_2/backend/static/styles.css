@@ -1092,3 +1092,17 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     color:#fff!important;background:#526987!important;font-weight:800!important;
   }
 }
+
+
+/* Mobile page scrolling is the default; capture vertical scrolling only when the row limit creates a real inner viewport. */
+@media(max-width:760px){
+  .customer-workspace .mobile-list,.contract-workspace .mobile-list{
+    overflow-y:visible!important;
+    overscroll-behavior-y:auto!important;
+  }
+  .customer-workspace .mobile-list.row-limit-scroll,
+  .contract-workspace .mobile-list.row-limit-scroll{
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+  }
+}
