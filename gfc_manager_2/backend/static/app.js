@@ -354,7 +354,7 @@ function renderCustomers(){
   const pageRows=sorted; $("#customer-rows").innerHTML=pageRows.map(c=>{
     const values=state.customFieldValues[c.id]||{};
     const cells=visible.map(col=>{
-      if(col.key==="name")return '<td class="customer-name-cell"><strong>'+esc(c.name)+'</strong><small class="subline">'+esc(c.email||"이메일 미등록")+'</small></td>';
+      if(col.key==="name")return '<td class="customer-name-cell"><strong>'+esc(c.name)+'</strong></td>';
       if(col.key==="primary_phone")return '<td>'+esc(c.primary_phone||"미등록")+'</td>';
       if(col.key==="email")return '<td>'+esc(c.email||"—")+'</td>';
       if(col.key==="category"){const category=c.category==="거절"?"거절":c.category==="보류"?"보류":c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified";return '<td><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></td>';}
