@@ -173,9 +173,15 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertNotIn('customers-description', APP)
         self.assertNotIn('contract-connection-status', APP)
         self.assertNotIn('archived-contract-count', APP)
-        self.assertIn('params.set("view","held")', APP)
-        self.assertIn('state.customerView==="held"', APP)
+        self.assertIn('params.set("view",state.customerView)', APP)
+        self.assertIn('state.customerView==="deleted"', APP)
+        self.assertNotIn('state.customerView==="held"', APP)
+        self.assertIn('data-restore-customer', APP)
         backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
+        self.assertIn('view == "deleted"', backend)
+        self.assertIn("deleted_at IS NOT NULL", backend)
+        self.assertIn("deleted_at IS NULL", backend)
+        self.assertIn('/api/customers/<customer_id>/restore', backend)
         self.assertIn("category_filter", backend)
         self.assertIn("IN ('보류','거절')", backend)
         self.assertIn("NOT IN ('보류','거절')", backend)
@@ -218,6 +224,46 @@ class DashboardUiRegressionTests(unittest.TestCase):
         self.assertIn('category-held', CSS)
         self.assertIn('category-rejected', CSS)
         self.assertIn('writing-mode:horizontal-tb', CSS)
+
+
+    def test_customer_deleted_archive_excludes_held_and_rejected_customers(self):
+        self.assertIn('id="toggle-held-customers"', HTML)
+        self.assertIn('🗃️', HTML)
+        self.assertIn('data-restore-customer', APP)
+        self.assertIn('async function restoreCustomerRecord', APP)
+        backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
+        self.assertIn('if view == "deleted":', backend)
+        self.assertIn('deleted_filter = "c.deleted_at IS NOT NULL"', backend)
+        self.assertIn('deleted_at=NULL,updated_at=now()', backend)
+
+    def test_contract_column_settings_cover_entry_fields(self):
+        for key in ("product_group", "payment_years", "tp", "surrender_value_16",
+                    "termination_month", "promotions", "memo", "updated_at", "created_at"):
+            self.assertIn('key="' + key + '"', APP)
+        self.assertIn('label:"상품군"', APP)
+        self.assertIn('label:"프로모션"', APP)
+        self.assertIn('data-contract-column', APP)
+
+    def test_list_workspaces_scroll_independently_with_fixed_toolbars(self):
+        self.assertIn('height:calc(100dvh - 188px)', CSS)
+        self.assertIn('.customer-workspace .table-wrap,.contract-workspace .table-wrap', CSS)
+        self.assertIn('overflow:auto;', CSS)
+        self.assertIn('.customer-workspace .mobile-list,.contract-workspace .mobile-list', CSS)
+        self.assertIn('grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', CSS)
+        self.assertIn('.customer-detail-modal[open],.customer-form-modal[open]', CSS)
+        self.assertIn('display:flex;flex-direction:column;min-height:0', CSS)
+
+    def test_customer_memo_sort_uses_memo_date_and_default_is_recent_update(self):
+        self.assertIn('customerSortKey:"updated_at", customerSortOrder:"desc"', APP)
+        self.assertIn('key:"consultation_summary",label:"메모",get:c=>c.latest_consulted_at||""', APP)
+
+    def test_contract_and_customer_archive_controls_are_icon_only(self):
+        self.assertIn('id="toggle-contract-archive" aria-label="보관함"', HTML)
+        self.assertIn('id="toggle-held-customers" type="button" aria-label="삭제된 고객 보관함"', HTML)
+        self.assertIn('data-restore-contract', APP)
+        self.assertIn('icon-only-action', APP)
+        self.assertIn('label:"계약"', APP)
+
 
 
 if __name__ == "__main__":
