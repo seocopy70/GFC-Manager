@@ -995,3 +995,21 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
   }
   .customer-workspace .content-card,.contract-workspace .content-card{padding-left:0;padding-right:0}
 }
+
+
+/* All four mobile filters use one compact, identical two-character width. */
+@media(max-width:680px){
+  .customer-toolbar #customer-category-filter,
+  .customer-toolbar #customer-source-filter,
+  .contract-toolbar #contract-type-filter,
+  .contract-toolbar #contract-status-filter{
+    box-sizing:border-box!important;
+    width:68px!important;
+    min-width:68px!important;
+    max-width:68px!important;
+    flex:0 0 68px!important;
+    padding:6px 16px 6px 6px!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+}
