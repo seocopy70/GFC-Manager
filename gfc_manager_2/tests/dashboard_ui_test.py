@@ -316,10 +316,6 @@ class DashboardUiRegressionTests(unittest.TestCase):
             self.assertIn(selector, CSS)
         self.assertIn("#dashboard-view,#customers-card,#contracts-view{", CSS)
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
     def test_customer_form_restores_original_consent_and_initial_memo_fields(self):
         for field in ("consent_essential", "consent_marketing"):
             self.assertIn(f'name="{field}"', HTML)
@@ -346,3 +342,6 @@ if __name__ == "__main__":
         self.assertIn('data-customer-consent', APP)
         backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
         self.assertIn("consent_essential,c.consent_marketing", backend)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
