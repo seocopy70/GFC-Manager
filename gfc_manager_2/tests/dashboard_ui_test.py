@@ -244,7 +244,7 @@ class DashboardUiRegressionTests(unittest.TestCase):
 
     def test_deleted_customer_archive_is_separate_from_all_active_categories(self):
         self.assertIn('id="toggle-held-customers"', HTML)
-        self.assertIn('🗃️', HTML)
+        self.assertIn('class="archive-icon"', HTML)
         self.assertIn('data-restore-customer', APP)
         self.assertIn('async function restoreCustomerRecord', APP)
         backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
@@ -318,3 +318,31 @@ class DashboardUiRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+    def test_customer_form_restores_original_consent_and_initial_memo_fields(self):
+        for field in ("consent_essential", "consent_marketing"):
+            self.assertIn(f'name="{field}"', HTML)
+            self.assertIn(field, APP)
+        self.assertIn('name="initial_memo"', HTML)
+        self.assertIn('"/consultations"', APP)
+        backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("consent_essential", backend)
+        self.assertIn("consent_marketing", backend)
+        migration = PROJECT / "db" / "migrations" / "006_customer_consent_flags.sql"
+        self.assertTrue(migration.is_file())
+        self.assertIn("ADD COLUMN IF NOT EXISTS consent_essential", migration.read_text(encoding="utf-8"))
+
+    def test_desktop_views_have_inset_width_and_resizers_are_visible(self):
+        self.assertIn("width:min(calc(100% - 72px),1440px)", CSS)
+        self.assertIn(".column-resizer::after", CSS)
+        self.assertIn("cursor:col-resize", CSS)
+        self.assertIn("data-resize-column", APP)
+        self.assertIn("data-contract-resize-column", APP)
+
+    def test_customer_list_exposes_both_original_consent_flags(self):
+        self.assertIn('key:"consent_essential"', APP)
+        self.assertIn('key:"consent_marketing"', APP)
+        self.assertIn('data-customer-consent', APP)
+        backend = (PROJECT / "backend" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("consent_essential,c.consent_marketing", backend)
