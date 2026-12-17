@@ -130,13 +130,22 @@ function renderContractColumnSettings(defs){
  const host=$("#contract-column-options");if(!host)return;
  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{const visible=!state.contractHiddenColumns.includes(c.key)||c.fixed;return '<div class="column-option-row" draggable="'+(i===0?'false':'true')+'" data-drag-column="'+esc(c.key)+'" data-order-index="'+i+'"><label><input type="checkbox" data-contract-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label||"삭제")+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-contract-column-move="-1" data-column-key="'+esc(c.key)+'" '+(i===0?'disabled':'')+' aria-label="'+esc(c.label||"삭제")+' 위로">↑</button><button type="button" data-contract-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label||"삭제")+' 아래로">↓</button></span></div>';}).join("")+'<small>삭제 아이콘은 항상 표시됩니다. 표시 항목과 순서는 이 브라우저에 저장됩니다.</small>';
 }
+function applyRowLimit(container,selector,limit){
+ const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
+ container.style.maxHeight="";
+ if(!items.length)return;
+ const target=items[Math.min(Math.max(1,Number(limit)||1),items.length)-1];
+ const height=Math.ceil(target.getBoundingClientRect().bottom-container.getBoundingClientRect().top);
+ container.style.maxHeight=Math.max(1,height)+"px";
+ container.style.overflowY="auto";
+}
 function renderContracts(){
  const allRows=state.contractArchived?state.archivedContracts:state.contracts,query=($("#contract-list-search")?.value||"").trim().toLocaleLowerCase("ko"),type=$("#contract-type-filter")?.value||"",status=$("#contract-status-filter")?.value||"";
  const defs=orderedContractColumns(contractColumnDefs()),visible=defs.filter(c=>!state.contractHiddenColumns.includes(c.key)||c.fixed);renderContractColumnSettings(defs);
  const rows=allRows.filter(c=>(!query||[c.client,c.title,c.company].some(v=>String(v||"").toLocaleLowerCase("ko").includes(query)))&&(!type||c.contract_type===type)&&(!status||(status==="정상유지"?(c.status==="정상유지"||c.status==="정상"):c.status===status)));
  $("#contract-count").textContent=rows.length.toLocaleString("ko-KR")+"건";
  rows.sort((x,y)=>{const av=contractSortValue(x,state.contractSortKey),bv=contractSortValue(y,state.contractSortKey),cmp=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),"ko",{numeric:true,sensitivity:"base"});return (state.contractSortOrder==="asc"?1:-1)*cmp;});
- const pageRows=rows.slice(0,state.contractPageSize); $("#contract-row-limit").querySelector("summary").textContent=String(state.contractPageSize); $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
+ const pageRows=rows; $("#contract-row-limit").querySelector("summary").textContent=String(state.contractPageSize); $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
  $("#contract-head").innerHTML=visible.map(c=>{const sortable=c.sortable!==false&&c.key!=="delete",active=state.contractSortKey===c.key,arrow=active?(state.contractSortOrder==="asc"?" ▲":" ▼"):"",width=state.contractColumnWidths[c.key];return '<th class="'+(c.fixed?"row-delete-heading":"sortable-th")+'" scope="col" '+(sortable?'data-contract-sort="'+esc(c.key)+'" aria-sort="'+(active?(state.contractSortOrder==="asc"?"ascending":"descending"):"none")+'"':'')+' style="'+(width?'width:'+Number(width)+'px;min-width:'+Number(width)+'px':'')+'">'+esc(c.label)+arrow+(c.fixed?'':'<span class="column-resizer" data-contract-resize-column="'+esc(c.key)+'" title="끌어서 열 너비 조정"></span>')+'</th>';}).join("");
  const action=c=>state.contractArchived?'<button class="icon-button restore-contract icon-only-action" type="button" data-restore-contract="'+esc(c.id)+'" aria-label="계약 복원" title="복원">↩</button>':'<button class="icon-button trash-button" type="button" data-archive-contract="'+esc(c.id)+'" aria-label="계약 보관" title="보관">🗑</button>';
  const statusTag=c=>'<span class="contract-status status-'+(c.status==="해지"?"ended":c.status==="실효"?"lapsed":"active")+'">'+esc(c.status||"—")+'</span>';
@@ -155,6 +164,9 @@ function renderContracts(){
  };
  $("#contract-rows").innerHTML=pageRows.length?pageRows.map(c=>'<tr class="clickable-row" data-open-contract="'+esc(c.id)+'">'+visible.map(col=>cell(c,col)).join("")+'</tr>').join(""):'<tr><td colspan="'+visible.length+'" class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</td></tr>';
  $("#contract-mobile-rows").innerHTML=pageRows.length?pageRows.map(c=>'<article class="history-row contract-mobile-row" data-open-contract="'+esc(c.id)+'"><div><strong class="contract-product-name">'+esc(c.title||"상품명 미기재")+'</strong><small>'+esc(c.client||"고객 미기재")+' · '+date(c.start_date)+'</small><strong class="contract-premium">'+Number(c.premium||0).toLocaleString("ko-KR")+'원</strong><small>'+esc(c.company||"—")+' · '+esc(c.contract_type||"—")+' · '+esc(c.status||"—")+'</small></div><div class="contract-actions">'+action(c)+'</div></article>').join(""):'<div class="empty">'+(state.contractArchived?"보관된 계약이 없습니다.":"등록된 계약이 없습니다.")+'</div>';
+ applyRowLimit($("#contract-list-wrap"),"#contract-rows > tr",state.contractPageSize);
+ applyRowLimit($("#contract-mobile-rows"),".contract-mobile-row",state.contractPageSize);
+
 }
 function updateTerminationField(){const field=$("#termination-month-field");const status=$("#contract-edit-form").elements.status.value;field.hidden=status!=="해지"&&status!=="실효";}
 function parsePromotionRecords(promotions){if(typeof promotions==="string"){try{promotions=JSON.parse(promotions);}catch(_){return [{name:"기존 프로모션 원본",legacyText:promotions}];}}if(!Array.isArray(promotions))return promotions&&typeof promotions==="object"?[promotions]:[];return promotions;}
@@ -310,7 +322,7 @@ function renderCustomers(){
     $("#customer-rows").innerHTML='<tr><td colspan="'+visible.length+'" class="empty">'+empty+'</td></tr>';
     $("#mobile-rows").innerHTML='<div class="empty">'+empty+'</div>';return;
   }
-  const pageRows=sorted.slice(0,state.customerPageSize); $("#customer-rows").innerHTML=pageRows.map(c=>{
+  const pageRows=sorted; $("#customer-rows").innerHTML=pageRows.map(c=>{
     const values=state.customFieldValues[c.id]||{};
     const cells=visible.map(col=>{
       if(col.key==="name")return '<td class="customer-name-cell"><strong>'+esc(c.name)+'</strong><small class="subline">'+esc(c.email||"이메일 미등록")+'</small></td>';
@@ -325,6 +337,9 @@ function renderCustomers(){
     return '<tr class="'+(deletedView?"archived-customer-row":"clickable-row")+(deletedView?"":"\" data-open-customer=\""+esc(c.id))+'">'+cells+'</tr>';
   }).join("");
   $("#mobile-rows").innerHTML=pageRows.map(c=>{const category=c.category||"미분류",tone=({잠재:"prospect",보유:"owned",보류:"held",거절:"rejected"})[category]||"unclassified",memo=String(c.latest_consultation_content||"").replace(/\\s+/g," ").slice(0,42);return '<article class="mobile-customer-row"><button type="button" class="mobile-customer" '+(deletedView?'':'data-open-customer="'+esc(c.id)+'"')+'><span class="mobile-customer-main"><strong class="customer-list-name">'+esc(c.name)+'</strong><small>'+esc(c.primary_phone||"전화번호 미등록")+' · '+(c.updated_at?date(c.updated_at):"")+'</small>'+(memo?'<small class="mobile-customer-memo">메모 · '+esc(memo)+'</small>':'')+'</span><span class="tag customer-category-tag category-'+tone+'">'+esc(category)+'</span></button>'+(deletedView?'<button type="button" class="icon-button restore-customer" data-restore-customer="'+esc(c.id)+'" aria-label="고객 복원" title="복원">↩</button>':'<button type="button" class="icon-button trash-button" data-delete-customer="'+esc(c.id)+'" aria-label="고객 삭제" title="삭제">🗑</button>')+'</article>'}).join("");
+ applyRowLimit($("#customer-list-wrap"),"#customer-rows > tr",state.customerPageSize);
+ applyRowLimit($("#mobile-rows"),".mobile-customer-row",state.customerPageSize);
+
 }
 function resetCustomerForm(){
  $("#customer-form").reset(); $("#duplicate-panel").classList.add("hidden");
