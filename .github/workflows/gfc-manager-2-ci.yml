@@ -1,0 +1,97 @@
+name: GFC Manager 2.0 isolated CRM CI
+on:
+  push:
+    branches: [feature/gfc-manager-2.0, feature/gfc2-account-and-nav]
+    paths:
+      - "gfc_manager_2/**"
+      - ".github/workflows/gfc-manager-2-ci.yml"
+  pull_request:
+    branches: [feature/gfc-manager-2.0]
+    paths:
+      - "gfc_manager_2/**"
+      - ".github/workflows/gfc-manager-2-ci.yml"
+permissions:
+  contents: read
+jobs:
+  crm-checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: gfc2_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gfc2_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend requirements
+        working-directory: gfc_manager_2/backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Python unit tests
+        working-directory: gfc_manager_2/backend
+        env:
+          GFC2_SECRET_KEY: ci-only-secret-key-that-is-longer-than-32-characters
+        run: python -m unittest discover -s tests -v
+      - name: Python, JavaScript and shell syntax
+        run: |
+          python -m py_compile gfc_manager_2/backend/app.py gfc_manager_2/backend/set_local_password.py gfc_manager_2/db/bootstrap_local_data.py gfc_manager_2/db/migrate_mydb_customers.py
+          node --check gfc_manager_2/backend/static/app.js
+          node --check gfc_manager_2/backend/static/js/financial-engine.js
+          node gfc_manager_2/tests/financial-engine.test.js
+          bash -n gfc_manager_2/db/bootstrap_dev_db.sh
+          test -f gfc_manager_2/db/migrations/001_crm_baseline.sql
+          grep -F 'MIGRATION="${SCRIPT_DIR}/migrations/001_crm_baseline.sql"' gfc_manager_2/db/bootstrap_dev_db.sh
+          grep -F 'ALTER ROLE gfc2_dev LOGIN' gfc_manager_2/db/bootstrap_dev_db.sh
+          grep -F 'GRANT SELECT (id, username, email, is_active)' gfc_manager_2/db/grant_auth_readonly.sql
+      - name: Apply isolated CRM migration
+        run: |
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE gfc2_dev LOGIN"
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/001_crm_baseline.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/002_preserve_mydb_customer_data.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/003_custom_fields_and_financial_settings.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/004_gfc2_contract_workspace.sql
+          psql -h 127.0.0.1 -U postgres -d gfc2_ci -v ON_ERROR_STOP=1 -f gfc_manager_2/db/migrations/005_local_auth.sql
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name IN ('customers','customer_phones','consultations')")" = "3"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name='contracts'")" = "1"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='auth' AND table_name IN ('users','sessions')")" = "2"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM pg_indexes WHERE schemaname='crm' AND indexname IN ('uq_crm_phone_current_per_customer','uq_crm_phone_primary_per_customer')")" = "2"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.columns WHERE table_schema='crm' AND table_name='custom_fields' AND column_name IN ('show_in_form','show_in_list')")" = "2"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc2_ci -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='crm' AND table_name='user_financial_settings'")" = "1"
+      - name: Validate least-privilege legacy auth grants on disposable database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE gfc_manager_db"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_users (id uuid PRIMARY KEY, username text, email text, is_active boolean, password_hash text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.app_sessions (token_hash text, user_id uuid, revoked_at timestamptz, expires_at timestamptz, user_agent text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -f gfc_manager_2/db/grant_auth_readonly.sql
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -c "CREATE TABLE public.contracts (id uuid, user_id uuid, contract_type text, status text, termination_month integer, product_group text, client text, company text, title text, start_date date, premium numeric, payment_years integer, tp numeric, surrender_value_16 numeric, promotions jsonb, memo text, is_deleted boolean, created_at timestamptz, deleted_at timestamptz, private_note text)"
+          psql -h 127.0.0.1 -U postgres -d gfc_manager_db -v ON_ERROR_STOP=1 -f gfc_manager_2/db/grant_gfc_data_readonly.sql
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND ((table_name='app_users' AND column_name IN ('id','username','email','is_active')) OR (table_name='app_sessions' AND column_name IN ('token_hash','user_id','revoked_at','expires_at')))")" = "8"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_auth_ro' AND table_schema='public' AND column_name='password_hash'")" = "0"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_data_ro' AND table_name='contracts' AND column_name IN ('id','user_id','premium','promotions')")" = "4"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT count(*) FROM information_schema.column_privileges WHERE grantee='gfc2_data_ro' AND table_name='contracts' AND column_name='private_note'")" = "0"
+          test "$(psql -h 127.0.0.1 -U postgres -d gfc_manager_db -Atqc "SELECT has_table_privilege('gfc2_data_ro','public.contracts','INSERT') OR has_table_privilege('gfc2_data_ro','public.contracts','UPDATE')")" = "f"
+      - name: PostgreSQL-backed CRM integration tests
+        working-directory: gfc_manager_2/backend
+        env:
+          GFC2_TEST_DATABASE_URL: postgresql://postgres:ci-password@127.0.0.1:5432/gfc2_ci
+          GFC2_SECRET_KEY: integration-ci-secret-key-longer-than-32-characters
+          GFC2_APP_ORIGIN: https://gfc2-test.example
+        run: python -m unittest discover -s tests -p 'test_postgres_integration.py' -v
+
