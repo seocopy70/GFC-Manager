@@ -279,6 +279,7 @@ function renderCustomerColumnSettings(defs){
   }).join("")+'<small>고객 이름과 삭제 아이콘은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
+  $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
   const deletedView=state.customerView==="deleted";
   const filtered=state.customers.filter(c=>deletedView||((!categoryFilter||c.category===categoryFilter)&&(!sourceFilter||c.source===sourceFilter)));
