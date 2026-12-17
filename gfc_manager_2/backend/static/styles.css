@@ -702,11 +702,11 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 }
 
 
-/* GFC2 list workspaces: fixed controls, viewport-sized independently scrolling lists */
+/* GFC2 list workspaces: selected row count controls content height; the page scrolls naturally */
 .customer-workspace[hidden],.contract-workspace[hidden]{display:none!important}
 .customer-workspace,.contract-workspace{
-  box-sizing:border-box;display:flex;flex-direction:column;min-height:260px;
-  height:calc(100dvh - 188px);max-height:calc(100dvh - 135px);overflow:hidden
+  box-sizing:border-box;display:flex;flex-direction:column;min-height:0;
+  height:auto;max-height:none;overflow:visible
 }
 .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
   flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;
@@ -735,14 +735,14 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   border-radius:8px;background:#eff9f3;color:#16754e;font-size:17px;line-height:1
 }
 .customer-workspace .table-wrap,.contract-workspace .table-wrap{
-  display:block;flex:1 1 auto;min-height:0;max-height:none;overflow:auto;
-  overscroll-behavior:contain;margin:0;border:1px solid #e7ebf2;border-radius:9px
+  display:block;flex:0 0 auto;min-height:0;max-height:none;overflow-x:auto;overflow-y:hidden;
+  margin:0;border:1px solid #e7ebf2;border-radius:9px
 }
 .customer-workspace .table-wrap table,.contract-workspace .table-wrap table{
   width:100%;min-width:max-content;border-collapse:separate;border-spacing:0
 }
 .customer-workspace .table-wrap thead th,.contract-workspace .table-wrap thead th{
-  position:sticky;top:0;z-index:2;background:#f7f9fd;box-shadow:0 1px 0 #e7ebf2
+  position:static;background:#f7f9fd;box-shadow:0 1px 0 #e7ebf2
 }
 .customer-workspace .mobile-list,.contract-workspace .mobile-list{display:none}
 .contract-workspace>.form-hint{flex:0 0 auto;margin:5px 0 0}
@@ -789,7 +789,7 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
 @media(max-width:760px){
   .contract-toolbar .contract-filter-controls{display:contents}
   .customer-workspace,.contract-workspace{
-    height:calc(100dvh - 178px);max-height:calc(100dvh - 150px);min-height:250px;
+    height:auto;max-height:none;min-height:0;overflow:visible;
     padding:8px 7px 7px
   }
   .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
@@ -830,7 +830,7 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   .customer-detail-modal .customer-detail-scroll{overflow-y:auto;min-height:0}
 }
 @media(max-width:390px){
-  .customer-workspace,.contract-workspace{height:calc(100dvh - 170px);max-height:calc(100dvh - 140px);padding-left:5px;padding-right:5px}
+  .customer-workspace,.contract-workspace{height:auto;max-height:none;padding-left:5px;padding-right:5px}
   .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{gap:5px;padding:6px}
   .customer-toolbar .filter-select,.contract-toolbar .filter-select{font-size:10px;padding:7px 16px 7px 5px}
   .customer-count{font-size:9px}
