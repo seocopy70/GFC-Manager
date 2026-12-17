@@ -247,3 +247,13 @@ class CustomerApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CustomerFieldRegressionTests(unittest.TestCase):
+    def test_original_non_rrn_customer_fields_are_preserved(self):
+        source = Path(crm_app.__file__).read_text(encoding="utf-8")
+        self.assertIn('"consent_essential"', source)
+        self.assertIn('"consent_marketing"', source)
+        self.assertIn("consent_essential,consent_marketing", source)
+        static_js = Path(crm_app.__file__).parent.joinpath("static", "app.js").read_text(encoding="utf-8")
+        self.assertIn("initial_memo", static_js)
