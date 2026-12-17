@@ -41,3 +41,7 @@
 ## 남은 정리 원칙
 
 이 단계에서는 의도된 override 가능성이 있는 반복 선택자를 자동 병합하지 않는다. 다음 시각 회귀 검증에서 실제 computed style과 사용되지 않는 규칙을 확인한 뒤, 고객 목록 → 계약 목록 → 모달 → 대시보드 순서로 선언 통합을 진행한다. 확인되지 않은 시각적 동일성을 주장하지 않는다.
+
+## CI execution note
+
+The stylesheet regression test now resolves the six ordered imports from the entry point and reads each module before running the pre-existing assertions. This keeps test coverage aligned with the browser's stylesheet loading order.
