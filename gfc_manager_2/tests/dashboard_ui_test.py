@@ -296,5 +296,18 @@ class DashboardUiRegressionTests(unittest.TestCase):
 
 
 
+    def test_initial_customer_view_clears_restored_search_and_filters(self):
+        self.assertIn('$("#search")', APP) if False else None
+        self.assertIn('$("#search").value="";', APP)
+        self.assertIn('$("#customer-category-filter").selectedIndex=0;', APP)
+        self.assertIn('$("#customer-source-filter").selectedIndex=0;', APP)
+        self.assertIn('state.customerView="active";', APP)
+        self.assertIn('state.customers=(state.customerView==="active"&&!q?(activeAll.customers||[]):(result.customers||[]));', APP)
+
+    def test_primary_views_share_full_content_width(self):
+        for selector in ("#dashboard-view", "#customers-card", "#contracts-view"):
+            self.assertIn(selector, CSS)
+        self.assertRegex(CSS, r'#dashboard-view,#customers-card,#contracts-view\\s*\\{[^}]*width:100%')
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
