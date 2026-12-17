@@ -1106,3 +1106,66 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     overscroll-behavior-y:contain!important;
   }
 }
+
+
+/* Mobile topbar: keep the G mark, navigation and account controls on one line. */
+@media(max-width:760px){
+  .topbar{
+    display:grid!important;
+    grid-template-columns:30px minmax(0,1fr) auto!important;
+    grid-template-rows:36px!important;
+    align-items:center!important;
+    gap:5px!important;
+    padding:0 5px 8px!important;
+    margin:0 0 9px!important;
+  }
+  .brand-inline{
+    grid-column:1!important;grid-row:1!important;
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    width:30px!important;min-width:30px!important;gap:0!important;
+  }
+  .brand-inline>div{display:none!important}
+  .brand-inline .brand-mark{
+    display:grid!important;width:28px!important;height:28px!important;
+    min-width:28px!important;margin:0!important;
+  }
+  .top-tabs{
+    grid-column:2!important;grid-row:1!important;
+    display:flex!important;justify-content:center!important;align-items:center!important;
+    width:100%!important;min-width:0!important;gap:2px!important;
+    padding:3px!important;margin:0!important;white-space:nowrap!important;
+  }
+  .top-tab{
+    flex:0 1 auto!important;min-width:0!important;
+    padding:7px clamp(6px,2vw,12px)!important;font-size:11px!important;
+    white-space:nowrap!important;
+  }
+  .user-area{
+    grid-column:3!important;grid-row:1!important;
+    display:flex!important;justify-self:end!important;align-items:center!important;
+    min-width:0!important;gap:3px!important;
+  }
+  .user-area>#user-name{display:none!important}
+  .settings-tab.icon-only{width:29px!important;height:29px!important;min-width:29px!important;padding:0!important}
+  .logout-button{padding:5px 6px!important;font-size:9px!important}
+  /* The input must not paint over the search container's border. */
+  .customer-toolbar .search-wrap,
+  .contract-toolbar .search-wrap{
+    position:relative!important;isolation:isolate!important;
+    box-sizing:border-box!important;border:1px solid #d6deea!important;
+    border-radius:8px!important;background:#fff!important;
+    overflow:hidden!important;
+  }
+  .customer-toolbar .search-wrap input,
+  .contract-toolbar .search-wrap input{
+    box-sizing:border-box!important;height:100%!important;min-height:0!important;
+    margin:0!important;padding:0 2px!important;border:0!important;
+    outline:0!important;box-shadow:none!important;background:transparent!important;
+    -webkit-appearance:none!important;appearance:none!important;
+    color:#253047!important;line-height:normal!important;
+  }
+  .customer-toolbar .search-wrap input:focus,
+  .contract-toolbar .search-wrap input:focus{
+    border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+  }
+}
