@@ -814,7 +814,7 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   .customer-workspace .table-wrap,.contract-workspace .table-wrap{display:none!important}
   .customer-workspace .mobile-list,.contract-workspace .mobile-list{
     display:grid!important;grid-auto-rows:max-content;align-content:start;gap:0;
-    flex:0 0 auto;min-height:0;max-height:none;overflow:visible;
+    flex:0 0 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;
     margin:0;padding:0 2px
   }
   .contract-workspace>.form-hint{display:none}
