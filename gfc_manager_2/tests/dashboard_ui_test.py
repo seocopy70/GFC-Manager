@@ -6,11 +6,23 @@ import unittest
 PROJECT = Path(__file__).resolve().parents[1]
 STATIC = PROJECT / "backend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
+CSS_ENTRY = (STATIC / "styles.css").read_text(encoding="utf-8")
+CSS_MODULES = re.findall(r'@import\\s+url\\(["\\']\\./styles/([^"\\']+)["\\']\\)\\s*;', CSS_ENTRY)
+CSS = "\\n".join((STATIC / "styles" / name).read_text(encoding="utf-8") for name in CSS_MODULES)
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
 class DashboardUiRegressionTests(unittest.TestCase):
+    def test_stylesheet_modules_are_loaded_in_cascade_order(self):
+        self.assertEqual(6, len(CSS_MODULES))
+        self.assertEqual(len(CSS_MODULES), len(set(CSS_MODULES)))
+        for name in CSS_MODULES:
+            self.assertTrue((STATIC / "styles" / name).is_file(), name)
+        self.assertIn("Source order preserved", "\\n".join(
+            (STATIC / "styles" / name).read_text(encoding="utf-8")
+            for name in CSS_MODULES
+        ))
+
     def test_dashboard_sections_and_navigation_exist(self):
         for view in ("dashboard", "customers", "contracts", "settings"):
             self.assertRegex(HTML, rf'data-view="{view}"')

@@ -130,9 +130,11 @@ function renderContractColumnSettings(defs){
  const host=$("#contract-column-options");if(!host)return;
  host.innerHTML='<strong>목록 항목 표시와 순서</strong>'+defs.map((c,i)=>{const visible=!state.contractHiddenColumns.includes(c.key)||c.fixed;return '<div class="column-option-row" draggable="'+(i===0?'false':'true')+'" data-drag-column="'+esc(c.key)+'" data-order-index="'+i+'"><label><input type="checkbox" data-contract-column="'+esc(c.key)+'" '+(visible?'checked':'')+(c.fixed?' disabled':'')+'> '+esc(c.label||"삭제")+(c.fixed?' (고정)':'')+'</label><span><button type="button" data-contract-column-move="-1" data-column-key="'+esc(c.key)+'" '+(i===0?'disabled':'')+' aria-label="'+esc(c.label||"삭제")+' 위로">↑</button><button type="button" data-contract-column-move="1" data-column-key="'+esc(c.key)+'" aria-label="'+esc(c.label||"삭제")+' 아래로">↓</button></span></div>';}).join("")+'<small>삭제 아이콘은 항상 표시됩니다. 표시 항목과 순서는 이 브라우저에 저장됩니다.</small>';
 }
+// JavaScript owns only the data-dependent height; CSS owns overflow and layout policy.
+function resetRowLimit(container){if(container)container.style.removeProperty("max-height");}
 function applyRowLimit(container,selector,limit){
  if(!container)return;
- container.style.maxHeight="";
+ resetRowLimit(container);
  const items=[...container.querySelectorAll(selector)].filter(el=>!el.querySelector(".empty"));
  const rowLimit=Math.max(1,Number(limit)||1);
  if(items.length<=rowLimit)return;
@@ -141,7 +143,7 @@ function applyRowLimit(container,selector,limit){
  container.style.maxHeight=Math.max(1,height)+"px";
 }
 function renderContracts(){
- const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");if(contractWrap)contractWrap.style.maxHeight="";if(contractMobile)contractMobile.style.maxHeight="";
+ const contractWrap=$("#contract-list-wrap"),contractMobile=$("#contract-mobile-rows");resetRowLimit(contractWrap);resetRowLimit(contractMobile);
  const allRows=state.contractArchived?state.archivedContracts:state.contracts,query=($("#contract-list-search")?.value||"").trim().toLocaleLowerCase("ko"),type=$("#contract-type-filter")?.value||"",status=$("#contract-status-filter")?.value||"";
  const defs=orderedContractColumns(contractColumnDefs()),visible=defs.filter(c=>!state.contractHiddenColumns.includes(c.key)||c.fixed);renderContractColumnSettings(defs);
  const rows=allRows.filter(c=>(!query||[c.client,c.title,c.company].some(v=>String(v||"").toLocaleLowerCase("ko").includes(query)))&&(!type||c.contract_type===type)&&(!status||(status==="정상유지"?(c.status==="정상유지"||c.status==="정상"):c.status===status)));
@@ -293,7 +295,7 @@ function renderCustomerColumnSettings(defs){
   }).join("")+'<small>고객 이름과 삭제 아이콘은 항상 표시됩니다. 순서와 너비는 이 브라우저에 저장됩니다.</small>';
 }
 function renderCustomers(){
- const customerWrap=$("#customer-list-wrap"),customerMobile=$("#mobile-rows");if(customerWrap)customerWrap.style.maxHeight="";if(customerMobile)customerMobile.style.maxHeight="";
+ const customerWrap=$("#customer-list-wrap"),customerMobile=$("#mobile-rows");resetRowLimit(customerWrap);resetRowLimit(customerMobile);
   $("#customer-row-limit").querySelector("summary").textContent=String(state.customerPageSize);
   const categoryFilter=$("#customer-category-filter")?.value||"",sourceFilter=$("#customer-source-filter")?.value||"";
   const deletedView=state.customerView==="deleted";

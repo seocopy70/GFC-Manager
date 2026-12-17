@@ -1,0 +1,111 @@
+/* GFC2 styles module: Dialogs, customer forms and contract editor. Source order preserved from the former styles.css. */
+/* GFC2 readability and resilient modal scrolling */
+.dashboard-detail-modal[open]{
+  display:flex;flex-direction:column;overflow:hidden;
+  width:min(980px,calc(100vw - 32px));
+  height:min(88dvh,900px);max-height:88dvh;padding:0;
+}
+.dashboard-detail-modal .modal-head{
+  flex:0 0 auto;margin:0;padding:22px 26px 17px;
+  border-bottom:1px solid #e6ebf3;background:#f8faff;
+}
+.dashboard-detail-body{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:20px 26px 30px;scrollbar-gutter:stable;
+}
+.dashboard-detail-body::-webkit-scrollbar{width:10px}
+.dashboard-detail-body::-webkit-scrollbar-thumb{background:#c8d2e2;border:3px solid #fff;border-radius:12px}
+.detail-summary-grid>div{
+  background:linear-gradient(145deg,#f7f9ff,#eef3ff);
+  border:1px solid #dfe7fb;border-radius:12px;padding:17px 18px;
+}
+.detail-summary-grid>div:nth-child(2){background:linear-gradient(145deg,#fff8f4,#fff0e9);border-color:#f4ded3}
+.detail-summary-grid>div:nth-child(3){background:linear-gradient(145deg,#f0faf5,#e8f6ee);border-color:#d2eadb}
+.detail-summary-grid span{display:block;color:#66748b;font-size:12px;font-weight:650;margin-bottom:8px}
+.detail-summary-grid strong{font-size:clamp(18px,2.2vw,25px);font-weight:850;letter-spacing:-.7px}
+.detail-section{background:#fff;border:1px solid #e3e9f2;border-radius:13px;padding:18px 19px;margin:17px 0}
+.detail-section h3{font-size:15px;font-weight:800;color:#263653;margin:0 0 14px;padding-left:10px;border-left:4px solid #587be5}
+.detail-total-line{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:10px 12px;border-bottom:1px solid #edf0f5;font-size:12px;color:#56647b}
+.detail-total-line strong{font-size:13px;color:#293852;font-variant-numeric:tabular-nums}
+.detail-total-line.grand{margin-top:8px;background:#edf3ff;border:0;border-radius:9px;padding:14px 13px;font-weight:800;color:#294783}
+.detail-total-line.grand strong{font-size:16px;color:#244b9a}
+.detail-contract-row{border:1px solid #e6ebf3;border-radius:11px;padding:14px 15px;margin:10px 0;background:#fbfcff}
+.detail-contract-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.detail-contract-heading>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 9px;min-width:0}
+.detail-contract-heading>div>strong{font-size:13px;color:#263653}
+.detail-contract-heading small{grid-column:1/-1;color:#7c899d;font-size:11px}
+.detail-contract-heading>strong{font-size:14px;font-weight:850;white-space:nowrap}
+.detail-breakdown{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.detail-breakdown span{background:#f0f3f8;color:#637087;padding:7px 9px;border-radius:7px;font-size:10px}
+.detail-breakdown b{color:#34435c;margin-left:4px;font-size:11px}
+.detail-month-control{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:15px;color:#596982;font-size:12px;font-weight:700}
+.detail-month-control select{border:1px solid #d8e0ed;background:#fff;border-radius:8px;padding:9px 12px;color:#273751;font-weight:650}
+.positive{color:#168354!important}.negative{color:#cf594d!important}
+.dashboard-kpis{gap:16px}
+.dashboard-kpi{min-height:132px;padding:20px 21px;border:1px solid #e0e7f2;border-radius:14px;background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 3px 12px #253c6410;text-align:left}
+.dashboard-kpi>span{font-size:12px;font-weight:700;color:#65738a;line-height:1.5}
+.dashboard-kpi>strong{display:block;margin:12px 0 7px;font-size:clamp(21px,2vw,28px);font-weight:850;letter-spacing:-.8px;color:#263b60;font-variant-numeric:tabular-nums}
+.dashboard-kpi>small{font-size:10px;color:#7183a4;font-weight:650}
+.clickable-kpi{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.clickable-kpi:hover{transform:translateY(-2px);border-color:#aebff0;box-shadow:0 8px 20px #253c6418}
+.content-card{border-radius:14px;border-color:#e1e7f0;box-shadow:0 3px 14px #253c6408}
+.section-head h2{font-size:17px;font-weight:800;color:#263653}
+.section-head p{font-size:12px;line-height:1.65;color:#75839a}
+.top-tabs{display:flex;gap:6px;padding:5px;background:#edf1f8;border:1px solid #e1e7f0;border-radius:11px}
+.top-tab,.settings-tab{border:0;border-radius:8px;padding:10px 17px;background:transparent;color:#617089;font-size:13px;font-weight:750}
+.top-tab.active{background:#fff;color:#3159b4;box-shadow:0 2px 7px #253c6418}
+.settings-tab{background:#f0f4ff;color:#385db4}
+.toolbar{align-items:center}
+.search-wrap{border-radius:11px;box-shadow:0 2px 8px #253c6408}
+table{border-collapse:separate;border-spacing:0}
+thead th{background:#f4f6fb;color:#66758d;font-size:11px;font-weight:800;padding:13px 14px}
+thead th:first-child{border-radius:8px 0 0 8px}
+thead th:last-child{border-radius:0 8px 8px 0}
+tbody tr:hover{background:#f3f6ff}
+tbody td{font-size:13px;padding:15px 14px;color:#43516a}
+tbody td strong{font-size:13px;color:#263653}
+.stat-card{border-radius:12px;border-color:#e0e7f1;box-shadow:0 3px 12px #253c6408}
+.stat-card strong{font-size:23px;color:#263b60;font-weight:850}
+.tag{font-weight:750}
+@media(max-width:760px){
+  .dashboard-detail-modal[open]{width:calc(100vw - 16px);height:92dvh;max-height:92dvh}
+  .dashboard-detail-modal .modal-head{padding:17px 17px 13px}
+  .dashboard-detail-body{padding:14px 14px 24px}
+  .detail-summary-grid{grid-template-columns:1fr}
+  .detail-contract-heading{flex-direction:column}
+  .top-tabs{gap:2px}
+  .top-tab,.settings-tab{padding:9px 11px;font-size:12px}
+}
+
+/* Keyboard navigation: keep the active view and focus target visually clear. */
+.top-tab:focus-visible,.settings-tab:focus-visible{outline:3px solid #8ea8f2;outline-offset:2px}
+
+
+/* GFC-inspired contract entry and promotion payout editor */
+.contract-head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.promotion-editor{display:flex;flex-direction:column;gap:12px}
+.promotion-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.promotion-editor-head>div{display:flex;flex-direction:column;gap:3px}
+.promotion-editor-head strong{font-size:15px;color:var(--ink)}
+.promotion-editor-head small{font-size:12px;color:var(--muted)}
+.promotion-groups{display:flex;flex-direction:column;gap:12px}
+.promotion-group{padding:14px;border:1px solid var(--line-strong);border-radius:12px;background:#f8faff;display:flex;flex-direction:column;gap:10px}
+.promotion-group-head{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,1fr) auto;gap:10px;align-items:end}
+.promotion-group-head label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.promo-custom-name{width:100%}
+.promotion-payout-head,.promo-payout-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(100px,.8fr) minmax(130px,1fr) 34px;gap:8px;align-items:center}
+.promotion-payout-head{font-size:11px;font-weight:700;color:var(--muted);padding:0 4px}
+.promo-payouts{display:flex;flex-direction:column;gap:7px}
+.promo-payout-row input,.promo-payout-row select{width:100%;min-width:0}
+.promo-payout-row button{font-size:20px;line-height:1}
+.promotion-group .promo-add-payout{align-self:flex-start}
+@media(max-width:640px){
+ .promotion-group-head{grid-template-columns:1fr auto}
+ .promotion-group-head label{grid-column:1/-1}
+ .promotion-payout-head{display:none}
+ .promo-payout-row{grid-template-columns:1fr 1fr}
+ .promo-payout-row button{justify-self:end}
+ .contract-head-actions{width:100%}
+ .contract-head-actions #new-contract-button{flex:1}
+}
+
