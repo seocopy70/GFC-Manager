@@ -245,9 +245,6 @@ class CustomerApiTests(unittest.TestCase):
         self.assertNotIn("resident_registration_number", js)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class CustomerFieldRegressionTests(unittest.TestCase):
     def test_original_non_rrn_customer_fields_are_preserved(self):
@@ -257,3 +254,7 @@ class CustomerFieldRegressionTests(unittest.TestCase):
         self.assertIn("consent_essential,consent_marketing", source)
         static_js = Path(crm_app.__file__).parent.joinpath("static", "app.js").read_text(encoding="utf-8")
         self.assertIn("initial_memo", static_js)
+
+
+if __name__ == "__main__":
+    unittest.main()
