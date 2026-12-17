@@ -927,3 +927,71 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .customer-consent-cell{text-align:center}
 .customer-consent-toggle{width:16px;height:16px;min-height:0;accent-color:#4568bd;cursor:pointer}
 .archive-toggle .archive-icon{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Mobile: keep the full-width data table and its column labels accessible. */
+@media(max-width:680px){
+  .main{width:100%!important;max-width:none!important;margin:0!important;padding:10px 0 18px!important}
+  .topbar{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+    align-items:center!important;gap:4px!important;padding:0 9px 10px!important;
+    margin:0 0 10px!important
+  }
+  .brand-inline{grid-column:1;grid-row:1;gap:6px;min-width:0}
+  .brand-inline .brand-mark{width:28px;height:28px}
+  .brand-inline strong{font-size:11px;white-space:nowrap}
+  .brand-inline small{font-size:9px}
+  .top-tabs{grid-column:2;grid-row:1!important;display:flex!important;justify-content:center!important;
+    width:auto!important;gap:2px!important;white-space:nowrap}
+  .top-tab{flex:0 0 auto!important;min-width:0!important;padding:7px 8px!important;font-size:11px!important}
+  .user-area{grid-column:3;grid-row:1!important;justify-self:end;max-width:none!important}
+  .settings-tab.icon-only{width:30px!important;height:30px!important;min-width:30px!important}
+  .customer-workspace,.contract-workspace{width:100%;border-radius:0!important;padding:10px 7px 5px!important}
+  .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;gap:6px!important;padding:0!important;margin:0 0 8px!important;
+    align-items:center!important
+  }
+  .customer-toolbar .customer-filter-controls,.contract-toolbar .contract-filter-controls{
+    display:contents!important
+  }
+  .customer-toolbar .search-wrap,.contract-toolbar .search-wrap{
+    grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;
+    max-width:none!important;height:36px!important
+  }
+  .customer-toolbar .workspace-actions,.contract-toolbar .workspace-actions{
+    grid-column:2!important;grid-row:1!important;justify-self:end!important;
+    display:flex!important;align-items:center!important;gap:4px!important;min-width:0
+  }
+  .customer-toolbar .customer-count,.contract-toolbar .customer-count{
+    grid-column:1/-1!important;grid-row:2!important;justify-self:start!important;font-size:9px!important
+  }
+  .customer-toolbar .filter-select,.contract-toolbar .filter-select{
+    grid-row:2!important;width:auto!important;max-width:none!important;min-width:0!important;
+    font-size:10px!important;padding:6px 15px 6px 5px!important
+  }
+  .customer-toolbar #customer-category-filter,.contract-toolbar #contract-type-filter{
+    grid-column:1!important
+  }
+  .customer-toolbar #customer-source-filter,.contract-toolbar #contract-status-filter{
+    grid-column:2!important
+  }
+  .customer-workspace .table-wrap,.contract-workspace .table-wrap{
+    display:block!important;width:100%!important;max-width:100%!important;
+    overflow-x:auto!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+    border-top:1px solid #edf0f4
+  }
+  .customer-workspace .mobile-list,.contract-workspace .mobile-list{display:none!important}
+  .customer-workspace table,.contract-workspace table{
+    width:max-content!important;min-width:100%!important;table-layout:auto!important;
+    white-space:nowrap!important
+  }
+  .customer-workspace th,.contract-workspace th{
+    position:sticky;top:0;z-index:2;background:#f8faff!important;
+    font-size:10px!important;padding:10px 9px!important;white-space:nowrap
+  }
+  .customer-workspace td,.contract-workspace td{
+    font-size:11px!important;padding:11px 9px!important;white-space:nowrap
+  }
+  .customer-workspace .content-card,.contract-workspace .content-card{padding-left:0;padding-right:0}
+}
