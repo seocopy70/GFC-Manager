@@ -14,7 +14,7 @@ APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 class DashboardUiRegressionTests(unittest.TestCase):
     def test_stylesheet_is_consolidated_and_css_blocks_are_balanced(self):
-        self.assertNotRegex(CSS_ENTRY, r'(?m)^\\s*@import\\b')
+        self.assertNotRegex(CSS_ENTRY, r'(?m)^\s*@import\b')
         self.assertIn("GFC2 consolidated stylesheet", CSS_ENTRY)
         depth = 0
         for char in CSS_ENTRY:
