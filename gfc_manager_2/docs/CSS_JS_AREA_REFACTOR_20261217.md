@@ -45,3 +45,13 @@
 ## CI execution note
 
 The stylesheet regression test now resolves the six ordered imports from the entry point and reads each module before running the pre-existing assertions. This keeps test coverage aligned with the browser's stylesheet loading order.
+
+
+## 후속 복구 — 2026-12-17
+
+- 실제 배포 후 고객 데이터 API와 DOM 렌더링은 정상(고객 행 30개)인데 화면 표시가 깨지는 현상이 확인되었다.
+- CSS 6개 파일은 각각 HTTP 200이었으나, 분리 구조는 기존 단일 CSS 대비 import 로딩/캐시/경계 관리 복잡성을 추가했고 브라우저 시각 검증도 거치지 않았다.
+- 원인 확인 전 사용자에게 추가 DevTools 측정을 반복 요청하지 않고, 가장 보수적인 복구로 6개 모듈을 원래 순서대로 단일 `styles.css`에 다시 결합했다. CSS 블록 균형도 확인했다.
+- `index.html`의 CSS와 앱 JS는 `/gfc2/assets/...` 절대경로로 고정하고 버전 쿼리를 붙여 북마크 직접 진입 시 상대경로 및 구 캐시 의존성을 줄였다. `<base href="/gfc2/">`는 앱 내부 상대 API 요청과 라우팅 호환을 위해 유지한다.
+- 회귀 테스트는 import 모듈을 조합하던 방식에서 실제 배포 진입점인 단일 `styles.css`를 직접 검사하도록 변경했다.
+- 이 조치는 화면 정상화를 위한 구조 복구이며, 브라우저 실화면 검증은 배포 후 수행해야 한다. CSS 선언을 병합/재작성하지 않았고 모듈 파일은 삭제하지 않았다.
