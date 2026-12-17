@@ -335,10 +335,9 @@ def create_app():
         view=str(request.args.get("view") or "active").strip().lower()
         if view == "deleted":
             deleted_filter = "c.deleted_at IS NOT NULL"
-            category_filter = ""
         else:
+            # 일반 목록에는 잠재·보유뿐 아니라 보류·거절 고객도 모두 포함한다.
             deleted_filter = "c.deleted_at IS NULL"
-            category_filter = "AND COALESCE(c.category, '') IN ('보류','거절')" if view == "held" else "AND COALESCE(c.category, '') NOT IN ('보류','거절')"
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,c.deleted_at,
@@ -348,11 +347,10 @@ def create_app():
                   LEFT JOIN LATERAL (SELECT content,consulted_at FROM crm.consultations
                     WHERE customer_id=c.id AND owner_id=c.owner_id ORDER BY consulted_at DESC,created_at DESC LIMIT 1) lc ON TRUE
                   WHERE c.owner_id=%s AND {deleted_filter}
-                    {category_filter} AND
-                    (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
+                    AND (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
                     (SELECT 1 FROM crm.customer_phones ph WHERE ph.customer_id=c.id AND ph.owner_id=c.owner_id
                      AND ph.phone_normalized LIKE %s)))
-                  ORDER BY c.updated_at DESC LIMIT 200""".format(deleted_filter=deleted_filter,category_filter=category_filter),
+                  ORDER BY c.updated_at DESC LIMIT 200""".format(deleted_filter=deleted_filter),
                   (g.user["id"],q,f"%{q}%",f"%{q}%",digits(q),f"%{digits(q)}%"))
                 rows=cur.fetchall()
         return jsonify(customers=[out(x) for x in rows])
