@@ -700,3 +700,142 @@ button:focus-visible,.button:focus-visible,input:focus-visible,select:focus-visi
   .customer-form-modal .modal-head h2,.customer-detail-modal .modal-head h2{font-size:16px}
   .customer-detail-modal .modal-actions .button{min-width:0;flex:1}
 }
+
+
+/* GFC2 list workspaces: fixed controls, viewport-sized independently scrolling lists */
+.customer-workspace[hidden],.contract-workspace[hidden]{display:none!important}
+.customer-workspace,.contract-workspace{
+  box-sizing:border-box;display:flex;flex-direction:column;min-height:260px;
+  height:calc(100dvh - 188px);max-height:calc(100dvh - 135px);overflow:hidden
+}
+.customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:nowrap;gap:8px;min-width:0;margin:0 0 9px
+}
+.customer-toolbar .search-wrap,.contract-toolbar .search-wrap{
+  flex:1 1 300px;min-width:150px;max-width:none
+}
+.customer-toolbar .customer-count,.contract-toolbar .customer-count{flex:0 0 auto}
+.customer-toolbar .filter-select,.contract-toolbar .filter-select{
+  flex:0 0 auto;width:auto;min-width:0;max-width:150px;padding:7px 22px 7px 8px;
+  white-space:nowrap;font-size:11px
+}
+#customer-category-filter,#customer-source-filter{max-width:92px}
+#contract-type-filter{max-width:100px}
+#contract-status-filter{max-width:82px}
+.workspace-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto}
+.archive-toggle{
+  width:38px;height:38px;min-width:38px;padding:0;display:inline-flex;
+  align-items:center;justify-content:center;border:1px solid #dce3ee;
+  border-radius:9px;background:#fff;font-size:19px;line-height:1
+}
+.archive-toggle[aria-pressed="true"]{background:#eaf0ff;border-color:#b9c9f5;color:#315bd1}
+.restore-customer,.restore-contract{
+  width:30px;height:30px;min-width:30px;padding:0;border:1px solid #cce7d9;
+  border-radius:8px;background:#eff9f3;color:#16754e;font-size:17px;line-height:1
+}
+.customer-workspace .table-wrap,.contract-workspace .table-wrap{
+  display:block;flex:1 1 auto;min-height:0;max-height:none;overflow:auto;
+  overscroll-behavior:contain;margin:0;border:1px solid #e7ebf2;border-radius:9px
+}
+.customer-workspace .table-wrap table,.contract-workspace .table-wrap table{
+  width:100%;min-width:max-content;border-collapse:separate;border-spacing:0
+}
+.customer-workspace .table-wrap thead th,.contract-workspace .table-wrap thead th{
+  position:sticky;top:0;z-index:2;background:#f7f9fd;box-shadow:0 1px 0 #e7ebf2
+}
+.customer-workspace .mobile-list,.contract-workspace .mobile-list{display:none}
+.contract-workspace>.form-hint{flex:0 0 auto;margin:5px 0 0}
+.column-options{width:max-content;min-width:170px;max-width:min(205px,calc(100vw - 20px))}
+.column-options .column-option-row{gap:6px}
+.column-options .column-option-row label{min-width:0;white-space:nowrap}
+.column-options .column-option-row span{flex:0 0 auto}
+.customer-detail-modal[open],.customer-form-modal[open]{
+  display:flex;flex-direction:column;min-height:0
+}
+.customer-form-modal>form{flex:1 1 auto;min-height:0}
+.customer-detail-modal>.customer-detail-scroll{
+  display:block;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain
+}
+.customer-detail-modal .tab-panel.active{display:block;min-height:0}
+.customer-detail-modal .customer-form-grid{min-height:min-content}
+.customer-detail-modal .detail-tabs{flex:0 0 auto}
+.customer-detail-modal .customer-detail-actions{flex:0 0 auto}
+.customer-detail-modal .customer-detail-scroll::-webkit-scrollbar,
+.customer-form-modal .customer-form-scroll::-webkit-scrollbar,
+.customer-workspace .table-wrap::-webkit-scrollbar,
+.contract-workspace .table-wrap::-webkit-scrollbar,
+.customer-workspace .mobile-list::-webkit-scrollbar,
+.contract-workspace .mobile-list::-webkit-scrollbar{width:8px;height:8px}
+.customer-detail-modal .customer-detail-scroll::-webkit-scrollbar-thumb,
+.customer-form-modal .customer-form-scroll::-webkit-scrollbar-thumb,
+.customer-workspace .table-wrap::-webkit-scrollbar-thumb,
+.contract-workspace .table-wrap::-webkit-scrollbar-thumb,
+.customer-workspace .mobile-list::-webkit-scrollbar-thumb,
+.contract-workspace .mobile-list::-webkit-scrollbar-thumb{background:#cbd4e2;border-radius:8px}
+.contract-memo-cell{max-width:260px;white-space:normal!important;line-height:1.4}
+.archived-customer-row{background:#fafbfd}
+.archived-customer-row td{color:#7d8797}
+.mobile-customer-main{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:1}
+.mobile-customer-main strong{display:block;max-width:100%;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mobile-customer-main small{display:block;max-width:100%;font-size:10px!important;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mobile-customer-memo{color:#71809a!important}
+.mobile-customer{min-width:0;flex:1 1 auto}
+.mobile-customer .tag{flex:0 0 auto;white-space:nowrap}
+.mobile-customer-row{gap:5px;align-items:center;padding:5px 0}
+.mobile-customer-row .mobile-customer{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:7px 5px}
+.mobile-customer-row .trash-button,.mobile-customer-row .restore-customer{flex:0 0 30px}
+@media(max-width:760px){
+  .customer-workspace,.contract-workspace{
+    height:calc(100dvh - 178px);max-height:calc(100dvh - 150px);min-height:250px;
+    padding:8px 7px 7px
+  }
+  .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+    align-items:center;gap:6px;padding:7px;margin:0 0 7px
+  }
+  .customer-toolbar .search-wrap,.contract-toolbar .search-wrap{
+    grid-column:1/-1;grid-row:1;width:100%;min-width:0;max-width:none
+  }
+  .customer-toolbar .customer-count,.contract-toolbar .customer-count{
+    grid-column:1;grid-row:2;justify-self:start;font-size:10px
+  }
+  .customer-toolbar #customer-category-filter,.contract-toolbar #contract-type-filter{
+    grid-column:2;grid-row:2;width:100%;max-width:none;min-width:0
+  }
+  .customer-toolbar #customer-source-filter,.contract-toolbar #contract-status-filter{
+    grid-column:3;grid-row:2;width:100%;max-width:none;min-width:0
+  }
+  .customer-toolbar .workspace-actions,.contract-toolbar .workspace-actions{
+    grid-column:1/-1;grid-row:3;justify-self:end
+  }
+  .customer-workspace .table-wrap,.contract-workspace .table-wrap{display:none!important}
+  .customer-workspace .mobile-list,.contract-workspace .mobile-list{
+    display:grid!important;grid-auto-rows:max-content;align-content:start;gap:0;
+    flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;margin:0;padding:0 2px
+  }
+  .contract-workspace>.form-hint{display:none}
+  .mobile-customer-row{min-height:56px}
+  .mobile-customer-main{max-width:calc(100% - 55px)}
+  .mobile-customer-memo{max-width:100%}
+  .contract-mobile-row{padding:8px 5px;gap:7px}
+  .contract-mobile-row>div:first-child{min-width:0;flex:1}
+  .contract-mobile-row .contract-actions{flex:0 0 auto}
+  .archive-toggle{width:36px;height:36px;min-width:36px}
+  .column-settings summary.icon-only,.settings-tab.icon-only{width:36px;height:36px;min-width:36px}
+  .customer-detail-modal[open]{display:flex}
+  .customer-detail-modal .customer-detail-scroll{overflow-y:auto;min-height:0}
+}
+@media(max-width:390px){
+  .customer-workspace,.contract-workspace{height:calc(100dvh - 170px);max-height:calc(100dvh - 140px);padding-left:5px;padding-right:5px}
+  .customer-workspace .workspace-toolbar,.contract-workspace .workspace-toolbar{gap:5px;padding:6px}
+  .customer-toolbar .filter-select,.contract-toolbar .filter-select{font-size:10px;padding:7px 16px 7px 5px}
+  .customer-count{font-size:9px}
+  .workspace-actions{gap:5px}
+  .archive-toggle,.column-settings summary.icon-only,.settings-tab.icon-only{width:34px;height:34px;min-width:34px}
+  .mobile-customer-row{min-height:54px}
+  .mobile-customer-main strong{font-size:12px!important}
+  .mobile-customer-main small{font-size:9px!important}
+}
