@@ -8,10 +8,10 @@ import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from flask import Flask, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 COOKIE = "gfc2_session"
-FIELDS = {"name", "email", "address", "category", "source"}
+FIELDS = {"name", "email", "address", "category", "source", "consent_essential", "consent_marketing"}
 
 @contextmanager
 def db():
@@ -105,6 +105,19 @@ def create_app():
     def frontend():
         return send_from_directory(app.static_folder, "index.html")
 
+    @app.get("/manifest.webmanifest")
+    def pwa_manifest():
+        response=send_from_directory(app.static_folder,"manifest.webmanifest",mimetype="application/manifest+json")
+        response.headers["Cache-Control"]="no-cache"
+        return response
+
+    @app.get("/sw.js")
+    def pwa_service_worker():
+        response=send_from_directory(app.static_folder,"sw.js",mimetype="application/javascript")
+        response.headers["Service-Worker-Allowed"]="/gfc2/"
+        response.headers["Cache-Control"]="no-cache"
+        return response
+
     @app.get("/api/health")
     def health(): return jsonify(status="ok",application="gfc-manager-2.0",database="not_checked")
 
@@ -146,6 +159,43 @@ def create_app():
         response.delete_cookie(COOKIE,path="/",secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",httponly=True,samesite="Lax")
         return response
 
+    @app.post("/api/auth/register")
+    def register():
+        if not valid_origin(): return jsonify(error="요청 출처를 확인할 수 없습니다."),403
+        d=data()
+        email=str(d.get("email") or "").strip().lower()
+        password=str(d.get("password") or "")
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(email)>320:
+            return jsonify(error="올바른 이메일 주소를 입력해주세요."),400
+        if len(password)<12 or len(password)>256:
+            return jsonify(error="비밀번호는 12~256자로 설정해주세요."),400
+        username=email.split("@",1)[0][:100] or "member"
+        password_hash=generate_password_hash(password)
+        token=secrets.token_urlsafe(36)
+        try:
+            with db() as conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    cur.execute("SELECT 1 FROM auth.users WHERE lower(email)=lower(%s)",(email,))
+                    if cur.fetchone(): return jsonify(error="이미 가입된 이메일입니다. 로그인해주세요."),409
+                    candidate=username
+                    while True:
+                        cur.execute("SELECT 1 FROM auth.users WHERE lower(username)=lower(%s)",(candidate,))
+                        if not cur.fetchone(): break
+                        candidate=username[:88]+"_"+secrets.token_hex(4)
+                    cur.execute("""INSERT INTO auth.users(id,username,email,password_hash,is_active)
+                        VALUES(%s,%s,%s,%s,TRUE) RETURNING id,username,email""",
+                        (str(uuid4()),candidate,email,password_hash))
+                    user=cur.fetchone()
+                    cur.execute("""INSERT INTO auth.sessions(token_hash,user_id,expires_at)
+                        VALUES(%s,%s,now()+interval '14 days')""",(sha(token),user["id"]))
+        except psycopg2.errors.UniqueViolation:
+            return jsonify(error="이미 사용 중인 이메일 또는 계정입니다."),409
+        response=jsonify(user={"id":str(user["id"]),"username":user["username"],"email":user["email"]},
+                         csrfToken=csrf(token))
+        response.set_cookie(COOKIE,token,max_age=14*24*60*60,httponly=True,
+            secure=os.getenv("GFC2_COOKIE_SECURE","1")=="1",samesite="Lax",path="/")
+        return response,201
+
     @app.get("/api/auth/session")
     def session():
         token=request.cookies.get(COOKIE)
@@ -183,6 +233,39 @@ def create_app():
                 rows=[contract_out(x) for x in cur.fetchall()]
         return jsonify(contracts=rows,source="gfc2_contract_workspace",legacy_source=None,
                        legacy_access="none",archived=archived)
+
+    @app.post("/api/contracts")
+    @login_required(True)
+    def create_contract():
+        d=data()
+        allowed={"contract_type","status","termination_month","product_group","client","company","title","start_date","premium","payment_years","tp","surrender_value_16","promotions","memo"}
+        values={k:d.get(k) for k in allowed}
+        for key in ("contract_type","status","termination_month","product_group","client","company","title"):
+            if values[key] is not None:
+                values[key]=str(values[key]).strip()
+                if len(values[key])>300: return jsonify(error="입력값이 너무 깁니다."),400
+        if values["start_date"] in ("",None): values["start_date"]=None
+        else:
+            try: values["start_date"]=date_type.fromisoformat(str(values["start_date"]))
+            except (ValueError,TypeError): return jsonify(error="계약일을 확인해주세요."),400
+        for key in ("premium","tp","surrender_value_16"):
+            try: values[key]=float(values[key] or 0)
+            except (TypeError,ValueError): return jsonify(error="금액은 숫자로 입력해주세요."),400
+            if values[key]<0 or values[key]>999999999999: return jsonify(error="금액 범위를 확인해주세요."),400
+        try: values["payment_years"]=int(values["payment_years"] or 20)
+        except (TypeError,ValueError): return jsonify(error="납입기간을 확인해주세요."),400
+        if not 1<=values["payment_years"]<=100: return jsonify(error="납입기간은 1~100년입니다."),400
+        if not isinstance(values["promotions"],list) or len(values["promotions"])>100:
+            return jsonify(error="프로모션 입력 형식이 올바르지 않습니다."),400
+        values["promotions"]=Json(values["promotions"])
+        if values["memo"] is not None and len(str(values["memo"]))>20000: return jsonify(error="메모는 20,000자 이내로 입력해주세요."),400
+        cols=sorted(values)
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("INSERT INTO crm.contracts(owner_id,"+",".join(cols)+") VALUES(%s,"+",".join(["%s"]*len(cols))+") RETURNING id,source_contract_id,contract_type,status,termination_month,product_group,client,company,title,start_date,premium,payment_years,tp,surrender_value_16,promotions,memo,created_at,updated_at,archived_at",
+                    (g.user["id"],*[values[k] for k in cols]))
+                row=cur.fetchone()
+        return jsonify(contract=contract_out(row)),201
 
     @app.patch("/api/contracts/<contract_id>")
     @login_required(True)
@@ -262,17 +345,25 @@ def create_app():
     @login_required()
     def list_customers():
         q=str(request.args.get("q") or "").strip()
+        view=str(request.args.get("view") or "active").strip().lower()
+        if view == "deleted":
+            deleted_filter = "c.deleted_at IS NOT NULL"
+        else:
+            # 일반 목록에는 잠재·보유뿐 아니라 보류·거절 고객도 모두 포함한다.
+            deleted_filter = "c.deleted_at IS NULL"
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.created_at,c.updated_at,
-                  p.phone_number AS primary_phone FROM crm.customers c
+                cur.execute("""SELECT c.id,c.name,c.email,c.address,c.category,c.source,c.consent_essential,c.consent_marketing,c.created_at,c.updated_at,c.deleted_at,
+                  p.phone_number AS primary_phone, lc.content AS latest_consultation_content, lc.consulted_at AS latest_consulted_at FROM crm.customers c
                   LEFT JOIN LATERAL (SELECT phone_number FROM crm.customer_phones
                     WHERE customer_id=c.id AND owner_id=c.owner_id AND valid_to IS NULL AND is_primary LIMIT 1) p ON TRUE
-                  WHERE c.owner_id=%s AND c.deleted_at IS NULL AND
-                    (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
+                  LEFT JOIN LATERAL (SELECT content,consulted_at FROM crm.consultations
+                    WHERE customer_id=c.id AND owner_id=c.owner_id ORDER BY consulted_at DESC,created_at DESC LIMIT 1) lc ON TRUE
+                  WHERE c.owner_id=%s AND {deleted_filter}
+                    AND (%s='' OR c.name ILIKE %s OR COALESCE(c.email,'') ILIKE %s OR (%s<>'' AND EXISTS
                     (SELECT 1 FROM crm.customer_phones ph WHERE ph.customer_id=c.id AND ph.owner_id=c.owner_id
                      AND ph.phone_normalized LIKE %s)))
-                  ORDER BY c.updated_at DESC LIMIT 200""",
+                  ORDER BY c.updated_at DESC LIMIT 200""".format(deleted_filter=deleted_filter),
                   (g.user["id"],q,f"%{q}%",f"%{q}%",digits(q),f"%{digits(q)}%"))
                 rows=cur.fetchall()
         return jsonify(customers=[out(x) for x in rows])
@@ -288,9 +379,9 @@ def create_app():
         if phone and not valid_phone(phone): return jsonify(error="전화번호 형식을 확인해주세요."),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""INSERT INTO crm.customers(owner_id,name,email,address,category,source)
-                  VALUES(%s,%s,%s,%s,%s,%s) RETURNING id,name,email,address,category,source,created_at""",
-                  (g.user["id"],name,d.get("email"),d.get("address"),d.get("category"),d.get("source")))
+                cur.execute("""INSERT INTO crm.customers(owner_id,name,email,address,category,source,consent_essential,consent_marketing)
+                  VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id,name,email,address,category,source,consent_essential,consent_marketing,created_at""",
+                  (g.user["id"],name,d.get("email"),d.get("address"),d.get("category"),d.get("source"),d.get("consent_essential") is True,d.get("consent_marketing") is True))
                 customer=out(cur.fetchone())
                 if phone:
                     cur.execute("""INSERT INTO crm.customer_phones(owner_id,customer_id,phone_number,phone_normalized,is_primary)
@@ -326,6 +417,30 @@ def create_app():
                 rows=cur.fetchall()
         return jsonify(candidates=[out(x) for x in rows])
 
+    @app.delete("/api/customers/<customer_id>")
+    @login_required(True)
+    def delete_customer(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.customers SET deleted_at=now(),updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND deleted_at IS NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="삭제할 고객을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
+    @app.post("/api/customers/<customer_id>/restore")
+    @login_required(True)
+    def restore_customer(customer_id):
+        cid=as_uuid(customer_id)
+        if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE crm.customers SET deleted_at=NULL,updated_at=now()
+                    WHERE id=%s AND owner_id=%s AND deleted_at IS NOT NULL RETURNING id""",(cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="복원할 삭제 고객을 찾을 수 없습니다."),404
+        return jsonify(ok=True)
+
     @app.get("/api/customers/<customer_id>")
     @login_required()
     def get_customer(customer_id):
@@ -333,7 +448,7 @@ def create_app():
         if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,name,email,address,category,source,created_at,updated_at
+                cur.execute("""SELECT id,name,email,address,category,source,consent_essential,consent_marketing,created_at,updated_at
                   FROM crm.customers WHERE id=%s AND owner_id=%s AND deleted_at IS NULL""",(cid,g.user["id"]))
                 row=cur.fetchone()
                 if not row: return jsonify(error="고객을 찾을 수 없습니다."),404
@@ -351,6 +466,8 @@ def create_app():
         if has_rrn_field(d):
             return jsonify(error="주민등록번호 관련 항목은 지원하지 않습니다."),400
         values={k:d[k] for k in FIELDS if k in d}
+        for flag in ("consent_essential","consent_marketing"):
+            if flag in values: values[flag] = values[flag] is True
         if not values: return jsonify(error="수정할 항목이 없습니다."),400
         if "name" in values:
             values["name"]=str(values["name"] or "").strip()
@@ -359,7 +476,7 @@ def create_app():
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
                 cols=sorted(values); sets=", ".join(f"{k}=%s" for k in cols)
-                cur.execute(f"UPDATE crm.customers SET {sets},updated_at=now() WHERE id=%s AND owner_id=%s RETURNING id,name,email,address,category,source,updated_at",
+                cur.execute(f"UPDATE crm.customers SET {sets},updated_at=now() WHERE id=%s AND owner_id=%s RETURNING id,name,email,address,category,source,consent_essential,consent_marketing,updated_at",
                             (*[values[k] for k in cols],cid,g.user["id"]))
                 row=out(cur.fetchone())
         return jsonify(customer=row)
@@ -418,7 +535,7 @@ def create_app():
     def add_consultation(customer_id):
         cid=as_uuid(customer_id); content=str(data().get("content") or "").strip()
         if not cid: return jsonify(error="고객 ID 형식이 올바르지 않습니다."),400
-        if not content or len(content)>20000: return jsonify(error="상담 내용을 입력해주세요. (최대 20,000자)"),400
+        if not content or len(content)>20000: return jsonify(error="메모를 입력해주세요. (최대 20,000자)"),400
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
@@ -427,6 +544,19 @@ def create_app():
                 row=out(cur.fetchone())
                 cur.execute("UPDATE crm.customers SET updated_at=now() WHERE id=%s AND owner_id=%s",(cid,g.user["id"]))
         return jsonify(consultation=row),201
+
+    @app.delete("/api/customers/<customer_id>/consultations/<consultation_id>")
+    @login_required(True)
+    def delete_consultation(customer_id, consultation_id):
+        cid=as_uuid(customer_id); mid=as_uuid(consultation_id)
+        if not cid or not mid: return jsonify(error="메모 ID 형식이 올바르지 않습니다."),400
+        with db() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                if not owns(cur,cid): return jsonify(error="고객을 찾을 수 없습니다."),404
+                cur.execute("DELETE FROM crm.consultations WHERE id=%s AND customer_id=%s AND owner_id=%s RETURNING id",(mid,cid,g.user["id"]))
+                if not cur.fetchone(): return jsonify(error="메모를 찾을 수 없습니다."),404
+                cur.execute("UPDATE crm.customers SET updated_at=now() WHERE id=%s AND owner_id=%s",(cid,g.user["id"]))
+        return jsonify(ok=True)
 
     @app.get("/api/customers/<customer_id>/custom-fields")
     @login_required()
@@ -529,7 +659,7 @@ def create_app():
     def list_custom_field_values():
         with db() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("""SELECT id,field_name,sort_order FROM crm.custom_fields
+                cur.execute("""SELECT id,field_name,sort_order,is_visible,show_in_list FROM crm.custom_fields
                     WHERE owner_id=%s AND is_visible=TRUE AND show_in_list=TRUE
                     ORDER BY sort_order,created_at,field_name""",(g.user["id"],))
                 fields=[out(x) for x in cur.fetchall()]

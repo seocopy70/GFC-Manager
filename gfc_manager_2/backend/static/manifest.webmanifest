@@ -1,0 +1,16 @@
+{
+  "id": "/gfc2/",
+  "name": "GFC Manager 2.0",
+  "short_name": "GFC Manager",
+  "description": "GFC 고객 및 계약 관리",
+  "start_url": "/gfc2/",
+  "scope": "/gfc2/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f5f7fb",
+  "theme_color": "#172338",
+  "icons": [
+    { "src": "/gfc2/assets/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

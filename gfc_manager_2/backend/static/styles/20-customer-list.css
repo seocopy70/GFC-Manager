@@ -1,0 +1,63 @@
+/* GFC2 styles module: Customer list controls and shared readability. Source order preserved from the former styles.css. */
+/* Customer table controls: sortable headings and persistent column visibility */
+.customer-list-actions{display:flex;align-items:center;gap:8px}
+.column-settings{position:relative}
+.column-settings summary{list-style:none;cursor:pointer}
+.column-settings summary::-webkit-details-marker{display:none}
+.column-options{position:absolute;right:0;top:calc(100% + 8px);z-index:25;min-width:220px;max-height:60vh;overflow:auto;padding:12px;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 12px 30px rgba(20,32,70,.16);display:flex;flex-direction:column;gap:9px}
+.column-options strong{font-size:13px;margin-bottom:3px}
+.column-options label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.column-options input{width:16px;height:16px}
+.sortable-th{cursor:pointer;user-select:none}
+.sortable-th:hover{color:var(--brand);background:#edf2ff}
+@media(max-width:640px){.customer-list-actions{width:100%;justify-content:flex-end}}
+
+/* Column order and width controls */
+.column-option-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.column-option-row>span{display:flex;gap:4px}
+.column-option-row button{width:27px;height:27px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.column-options>small{font-size:11px;color:var(--muted);line-height:1.5;padding-top:6px}
+.table-wrap th{position:relative}
+.column-resizer{position:absolute;right:0;top:0;width:7px;height:100%;cursor:col-resize;touch-action:none}
+.column-resizer:hover{background:#9db3ef}
+.customer-list-actions .column-settings[open] .column-options{display:flex}
+#customer-rows tr{cursor:pointer}
+#customer-rows td{vertical-align:middle}
+
+/* More legible customer profile and consultation history */
+.customer-profile-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 18px}
+.customer-profile-summary>div{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f7f9fd;display:flex;flex-direction:column;gap:5px}
+.customer-profile-summary small{font-size:11px;color:var(--muted);font-weight:700}
+.customer-profile-summary strong{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.detail-tabs{position:sticky;top:0;z-index:2;background:#fff;padding:8px 0;border-bottom:1px solid var(--line)}
+.tab-panel{padding-top:16px}
+.consultation{padding:15px 17px;border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:10px}
+.consultation time{font-size:11px;color:var(--muted);font-weight:700}
+.consultation p{font-size:13px;line-height:1.8;color:var(--ink);margin:8px 0 0;overflow-wrap:anywhere}
+.history-row{padding:13px 15px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.custom-fields-card{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fbfcff}
+.custom-fields-card h3{font-size:14px;font-weight:800;margin:0 0 12px;color:var(--ink)}
+@media(max-width:640px){.customer-profile-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-tabs{overflow-x:auto}}
+/* Global legibility pass */
+body{font-size:14px;line-height:1.55}
+.content-card{padding:20px 22px}
+.section-head{gap:16px;margin-bottom:18px}
+.section-head h2{font-size:18px;letter-spacing:-.02em}
+.section-head p{font-size:13px;line-height:1.7}
+table{width:100%;min-width:760px}
+thead th{padding:14px 15px;font-size:12px;white-space:nowrap}
+tbody td{padding:14px 15px;font-size:13px;line-height:1.55}
+button,.button,input,select,textarea{font:inherit}
+button,.button{min-height:36px}
+input,select,textarea{min-height:40px}
+input[type=checkbox]{min-height:0}
+.modal{max-width:min(920px,calc(100vw - 28px))}
+.contract-edit-modal[open]{width:min(920px,calc(100vw - 28px));max-width:920px}
+.form-grid{gap:15px}
+.form-grid label{font-size:12px;line-height:1.5}
+.form-grid input,.form-grid select,.form-grid textarea{font-size:14px;padding:10px 11px}
+@media(max-width:640px){.content-card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.table-wrap{overflow-x:auto}}
+
+#termination-month-field{padding:12px;border:1px solid #f0c7c7;border-radius:10px;background:#fff7f7}
+#termination-month-field[hidden]{display:none!important}
+#termination-month-field .form-hint{display:block;margin-top:5px}

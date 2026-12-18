@@ -96,3 +96,11 @@ node --check static/app.js
 - OPEN-ORACLE: 운영 DB에 `gfc2_data_ro` 역할을 실제 생성하고 앱 VM env를 설정하기 전
 - OPEN-TEST: Oracle 운영 DB에 대한 실제 계약 조회는 아직 검증하지 않음
 - 보존 원칙: 계약 데이터는 `gfc_manager_db.public.contracts`만 원본으로 사용하며 mydb의 `gfc.contracts`는 조회/이관 원본으로 사용하지 않음
+
+## 2026-12-18 최신 상태
+- 최신 UI/배포 기록: [docs/GFC2_STATUS_20261218.md](docs/GFC2_STATUS_20261218.md)
+- 모바일 고객/계약 목록은 전체 테이블 표시, 가로 스크롤 및 텍스트 생략 방지 적용.
+- 좁은 화면 필터 옵션 이름(분류·유입 / 계약·유지) 표시 및 상단 여백 정리.
+- 최신 기록 기준 브랜치 커밋 `3283826`, CI PASS.
+- Oracle GFC2 개발 서버 배포는 사용자 확인 보고 기준 PASS. 이번 반영은 정적 UI 변경으로 DB migration 없음.
+- 기존 GFC/mydb 운영 환경과 DNS/운영 컷오버는 변경하지 않음. PR #1 Draft 유지.
