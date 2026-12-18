@@ -1409,3 +1409,64 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
   .customer-workspace .mobile-list,
   .contract-workspace .mobile-list{display:grid!important}
 }
+
+
+/* 2026-12-18: always use the complete data table on phones and Fold portrait.
+   Never replace the customer/contract tables with abbreviated mobile cards. */
+.customer-workspace .table-wrap,
+.contract-workspace .table-wrap{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow-x:auto!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+}
+.customer-workspace .mobile-list,
+.contract-workspace .mobile-list{
+  display:none!important;
+}
+.customer-workspace .table-wrap table,
+.contract-workspace .table-wrap table{
+  width:max-content!important;
+  min-width:100%!important;
+  table-layout:auto!important;
+  border-collapse:separate!important;
+  white-space:nowrap!important;
+}
+.customer-workspace .table-wrap th,
+.contract-workspace .table-wrap th{
+  position:sticky!important;
+  top:0!important;
+  z-index:3!important;
+  background:#f7f9fd!important;
+  white-space:nowrap!important;
+}
+.customer-workspace .table-wrap td,
+.contract-workspace .table-wrap td{
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+.customer-workspace .table-wrap .contract-memo-cell,
+.contract-workspace .table-wrap .contract-memo-cell{
+  white-space:normal!important;
+  min-width:140px;
+}
+
+/* Remove the separator below the app title and keep only a small breathing gap. */
+.main>.topbar{
+  border-bottom:0!important;
+  padding-bottom:8px!important;
+  margin-bottom:12px!important;
+}
+@media(max-width:760px){
+  .main>.topbar{
+    border-bottom:0!important;
+    padding-bottom:7px!important;
+    margin-bottom:9px!important;
+  }
+}
