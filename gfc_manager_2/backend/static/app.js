@@ -436,7 +436,12 @@ async function loadConsultations(){
 }
 async function saveProfile(event){
    event.preventDefault();
-   const d=formObject(event.currentTarget),customValues=collectCustomerCustomFieldValues("#edit-customer-custom-fields");
+   // currentTarget is only reliable during synchronous event dispatch.
+   // Capture the form before the first await so later reads remain valid.
+   const form=event.currentTarget;
+   const d=formObject(form),customValues=collectCustomerCustomFieldValues("#edit-customer-custom-fields");
+   const consentEssential=form.elements.consent_essential.checked;
+   const consentMarketing=form.elements.consent_marketing.checked;
    try {
      const before=await api("api/customers/"+state.active.id);
      const currentPhone=(before.phones||[]).find(p=>p.is_primary&&!p.valid_to)?.phone_number||"";
@@ -444,8 +449,8 @@ async function saveProfile(event){
      const result=await api("api/customers/"+state.active.id,{method:"PATCH",body:{
        name:d.name.trim(),email:d.email.trim()||null,address:d.address.trim()||null,
        category:d.category.trim()||null,source:d.source.trim()||null,
-       consent_essential:event.currentTarget.elements.consent_essential.checked,
-       consent_marketing:event.currentTarget.elements.consent_marketing.checked
+       consent_essential:consentEssential,
+       consent_marketing:consentMarketing
      }});
      if(nextPhone!==currentPhone){
        const active=(before.phones||[]).find(p=>p.is_primary&&!p.valid_to);
