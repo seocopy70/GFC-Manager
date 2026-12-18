@@ -1347,3 +1347,65 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
   -webkit-overflow-scrolling:touch!important;
   scrollbar-gutter:stable;
 }
+
+/* 2026-12-18: fill the available viewport with the active customer/contract list. */
+@supports selector(.main:has(section:not([hidden]))) {
+  .main:has(#customers-card:not([hidden])),
+  .main:has(#contracts-view:not([hidden])){
+    display:flex!important;
+    flex-direction:column!important;
+    height:100vh!important;
+    height:100dvh!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  .main:has(#customers-card:not([hidden]))>.topbar,
+  .main:has(#contracts-view:not([hidden]))>.topbar{
+    flex:0 0 auto!important;
+  }
+  .main:has(#customers-card:not([hidden]))>.customer-workspace,
+  .main:has(#contracts-view:not([hidden]))>.contract-workspace{
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    margin-bottom:0!important;
+  }
+  .customer-workspace .workspace-toolbar,
+  .contract-workspace .workspace-toolbar{flex:0 0 auto!important}
+  .customer-workspace .table-wrap,
+  .contract-workspace .table-wrap{
+    display:block!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:auto!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .customer-workspace .mobile-list,
+  .contract-workspace .mobile-list{
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+}
+@media(max-width:760px){
+  .main:has(#customers-card:not([hidden])),
+  .main:has(#contracts-view:not([hidden])){
+    padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 6px)!important;
+  }
+  .customer-workspace .table-wrap,
+  .contract-workspace .table-wrap{display:none!important}
+  .customer-workspace .mobile-list,
+  .contract-workspace .mobile-list{display:grid!important}
+}
