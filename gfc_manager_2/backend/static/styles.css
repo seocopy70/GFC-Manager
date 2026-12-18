@@ -1470,3 +1470,58 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     margin-bottom:9px!important;
   }
 }
+
+
+/* 2026-12-18: keep compact filter names visible on narrow phone screens. */
+@media(max-width:560px){
+  .customer-workspace .workspace-toolbar,
+  .contract-workspace .workspace-toolbar{
+    grid-template-columns:56px 56px minmax(0,1fr) auto!important;
+    grid-template-rows:36px 36px!important;
+    column-gap:5px!important;
+    row-gap:6px!important;
+  }
+  .customer-toolbar .search-wrap,
+  .contract-toolbar .search-wrap{
+    grid-column:1/-1!important;
+    grid-row:1!important;
+  }
+  .customer-toolbar #customer-category-filter,
+  .contract-toolbar #contract-type-filter{
+    grid-column:1!important;
+    grid-row:2!important;
+    justify-self:stretch!important;
+    width:56px!important;
+    min-width:56px!important;
+    max-width:56px!important;
+  }
+  .customer-toolbar #customer-source-filter,
+  .contract-toolbar #contract-status-filter{
+    grid-column:2!important;
+    grid-row:2!important;
+    justify-self:stretch!important;
+    margin-left:0!important;
+    width:56px!important;
+    min-width:56px!important;
+    max-width:56px!important;
+  }
+  .customer-toolbar .filter-select,
+  .contract-toolbar .filter-select{
+    height:32px!important;
+    padding:0 3px!important;
+    color:#26354b!important;
+    font-size:11px!important;
+    line-height:normal!important;
+    text-indent:0!important;
+    text-align:left!important;
+    appearance:auto!important;
+    -webkit-appearance:menulist!important;
+    background:#fff!important;
+  }
+  .customer-toolbar .workspace-actions,
+  .contract-toolbar .workspace-actions{
+    grid-column:4!important;
+    grid-row:2!important;
+    justify-self:end!important;
+  }
+}
