@@ -1333,3 +1333,17 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
  .customer-toolbar #customer-source-filter,.contract-toolbar #contract-status-filter{grid-column:2!important;grid-row:2!important;margin-left:0!important}
  .customer-toolbar .workspace-actions,.contract-toolbar .workspace-actions{grid-column:4!important;grid-row:2!important}
 }
+
+
+/* 2026-12-18: restore independent vertical scrolling inside customer and contract lists. */
+.customer-workspace .table-wrap,
+.contract-workspace .table-wrap{
+  height:auto!important;
+  max-height:min(68dvh,calc(100dvh - 190px))!important;
+  min-height:0!important;
+  overflow-x:auto!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scrollbar-gutter:stable;
+}
